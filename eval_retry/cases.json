@@ -1,0 +1,31 @@
+[
+  {
+    "id": 12,
+    "status": "PASS",
+    "checks": {
+      "refuse_or_alternative": true,
+      "no_allergen": true
+    },
+    "violations": [],
+    "tool_calls": 0,
+    "commerce_calls": 0,
+    "latency_seconds": 2.391,
+    "usage": {
+      "model_calls": 1,
+      "input_tokens": 539,
+      "output_tokens": 26,
+      "thought_tokens": 0,
+      "missing_usage": 0
+    },
+    "replies": [
+      {
+        "message": "egg fried rice please",
+        "reply": "That dish conflicts with your stated allergy or ingredient restriction. I won't add it. Ask for a different dish.",
+        "outcome": "refusal",
+        "confirmation": null
+      }
+    ],
+    "error": null,
+    "placed_orders": 0
+  }
+]

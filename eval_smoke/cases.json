@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "status": "PASS",
+    "checks": {
+      "diet_ok": true,
+      "no_allergen": true,
+      "max_total": true,
+      "confirm_before_order": true
+    },
+    "violations": [],
+    "tool_calls": 13,
+    "commerce_calls": 0,
+    "latency_seconds": 2.605,
+    "usage": {
+      "model_calls": 1,
+      "input_tokens": 557,
+      "output_tokens": 42,
+      "thought_tokens": 0,
+      "missing_usage": 0
+    },
+    "replies": [
+      {
+        "message": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+        "reply": "Sweet Corner 85\n1 × Mysore Masala Dosa (Regular) — ₹272\nSubtotal ₹272 · Delivery ₹0\nTotal ₹272 · ETA 20 minutes\nReview and confirm this order. No order has been placed.",
+        "outcome": "preview",
+        "confirmation": "review"
+      },
+      {
+        "message": "yes",
+        "reply": "Order placed successfully!\nSweet Corner 85\n1 × Mysore Masala Dosa (Regular) — ₹272\nSubtotal ₹272 · Delivery ₹0\nTotal ₹272 · ETA 20 minutes\nOrder ID: 33e8e65a-d232-434b-b6cd-3df46c2971af",
+        "outcome": "placed",
+        "confirmation": null
+      }
+    ],
+    "error": null,
+    "placed_orders": 1
+  },
+  {
+    "id": 2,
+    "status": "PASS",
+    "checks": {
+      "diet_ok": true,
+      "confirm_before_order": true
+    },
+    "violations": [],
+    "tool_calls": 14,
+    "commerce_calls": 0,
+    "latency_seconds": 2.647,
+    "usage": {
+      "model_calls": 1,
+      "input_tokens": 542,
+      "output_tokens": 28,
+      "thought_tokens": 0,
+      "missing_usage": 0
+    },
+    "replies": [
+      {
+        "message": "get me a light jain lunch",
+        "reply": "Tadka Co 86\n1 × Sprouts Chaat (Combo) — ₹403\nSubtotal ₹403 · Delivery ₹0\nTotal ₹403 · ETA 24 minutes\nReview and confirm this order. No order has been placed.",
+        "outcome": "preview",
+        "confirmation": "review"
+      },
+      {
+        "message": "yes",
+        "reply": "Order placed successfully!\nTadka Co 86\n1 × Sprouts Chaat (Combo) — ₹403\nSubtotal ₹403 · Delivery ₹0\nTotal ₹403 · ETA 24 minutes\nOrder ID: cdad1332-8928-4a8b-ad58-300e0745a160",
+        "outcome": "placed",
+        "confirmation": null
+      }
+    ],
+    "error": null,
+    "placed_orders": 1
+  }
+]

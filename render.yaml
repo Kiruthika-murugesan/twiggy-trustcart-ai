@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: twiggy-trustcart-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: twiggy_genie
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: AUTO_SEED_DATASET
+        value: "true"
+      - key: MCP_INTERNAL_URL
+        value: http://127.0.0.1:10000/mcp
+      - key: PORT
+        value: "10000"
+      - key: MCP_PUBLIC_URL
+        sync: false
+      - key: MCP_ALLOWED_HOSTS
+        sync: false
+      - key: MCP_ALLOWED_ORIGINS
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

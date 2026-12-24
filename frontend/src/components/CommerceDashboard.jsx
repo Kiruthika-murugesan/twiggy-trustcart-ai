@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiRequest } from '../api.js';
+
+const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+
+export default function CommerceDashboard({ token, user }) {
+  const [restaurants, setRestaurants] = useState([]);
+  const [cart, setCart] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const [filters, setFilters] = useState({ cuisine: '', max_price: '', min_rating: '', max_eta_minutes: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [highValueAcknowledged, setHighValueAcknowledged] = useState(false);
+
+  const headers = useMemo(() => ({ token }), [token]);
+
+  const refreshCart = useCallback(async () => {
+    const result = await apiRequest('/api/cart', headers);
+    setCart(result);
+  }, [headers]);
+
+  const refreshOrders = useCallback(async () => {
+    const result = await apiRequest('/api/orders?limit=8', headers);
+    setOrders(result.orders || []);
+  }, [headers]);
+
+  const searchRestaurants = useCallback(async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const params = new URLSearchParams();
+      params.set('city', user?.profile?.city || 'Chennai');
+      params.set('open_only', 'true');
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== '') params.set(key, value);
+      });
+      const result = await apiRequest(`/api/restaurants?${params.toString()}`, headers);
+      setRestaurants(result.restaurants || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }, [filters, headers, user]);
+
+  useEffect(() => {
+    searchRestaurants();
+    refreshCart().catch((err) => setError(err.message));
+    refreshOrders().catch(() => {});
+  }, [searchRestaurants, refreshCart, refreshOrders]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => refreshOrders().catch(() => {}), 6000);
+    return () => window.clearInterval(timer);
+  }, [refreshOrders]);
+
+  function changeFilter(event) {
+    setFilters((current) => ({ ...current, [event.target.name]: event.target.value }));
+  }
+
+  async function openMenu(restaurant) {
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest(`/api/restaurants/${restaurant.id}/menu`, headers);
+      setMenu(result);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function clearCart() {
+    setBusy(true); setError(''); setNotice(''); setPreview(null);
+    try {
+      const result = await apiRequest('/api/cart', { ...headers, method: 'DELETE' });
+      setCart(result); setNotice('Cart cleared.');
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+
+  async function addDish(dish) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest('/api/cart/items', {
+        ...headers, method: 'POST', body: JSON.stringify({ dish_id: dish.id, quantity: 1 }),
+      });
+      setCart(result);
+      setPreview(null);
+      setNotice(`${dish.name} added to your cart. Safety checks passed.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateQuantity(dishId, quantity) {
+    try {
+      const result = await apiRequest(`/api/cart/items/${dishId}`, {
+        ...headers, method: 'PATCH', body: JSON.stringify({ quantity }),
+      });
+      setCart(result);
+      setPreview(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function makePreview() {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest('/api/orders/preview', { ...headers, method: 'POST' });
+      setPreview(result);
+      setHighValueAcknowledged(false);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmOrder() {
+    if (!preview) return;
+    if (preview.requires_high_value_confirmation && !highValueAcknowledged) {
+      setError('Please acknowledge the order total above ₹2,000 before placing it.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await apiRequest('/api/orders', {
+        ...headers, method: 'POST',
+        body: JSON.stringify({
+          confirmation_id: preview.confirmation_id,
+          high_value_confirmed: highValueAcknowledged,
+        }),
+      });
+      setNotice(`Order placed successfully. Order ID: ${result.order_id}`);
+      setPreview(null);
+      await Promise.all([refreshCart(), refreshOrders()]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelOrder(orderId) {
+    try {
+      await apiRequest(`/api/orders/${orderId}/cancel`, { ...headers, method: 'POST' });
+      setNotice('Order cancelled.');
+      await refreshOrders();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <section className="commerce-shell">
+      <div className="commerce-heading">
+        <div>
+          <div className="eyebrow">PHASE 2 · COMMERCE ENGINE</div>
+          <h2>Find your next favourite.</h2>
+          <p>Restaurants and menus are filtered against your saved food profile. Every cart action is checked by the backend.</p>
+        </div>
+        <div className="profile-chip"><span className="profile-chip-dot" />{user?.profile?.city} · {user?.profile?.diet}</div>
+      </div>
+
+      {error && <div className="alert error commerce-alert">{error}</div>}
+      {notice && <div className="alert success commerce-alert">{notice}</div>}
+
+      <div className="commerce-layout">
+        <div className="commerce-main-column">
+          <section className="commerce-panel">
+            <div className="panel-title-row"><div><span className="panel-kicker">DISCOVER</span><h3>Restaurants for you</h3></div><span className="result-count">{restaurants.length} matches</span></div>
+            <div className="filter-grid">
+              <label>Cuisine<select name="cuisine" value={filters.cuisine} onChange={changeFilter}><option value="">All cuisines</option>{['South Indian','North Indian','Chinese','Street Food','Healthy','Seafood','Biryani','Desserts'].map((x) => <option key={x}>{x}</option>)}</select></label>
+              <label>Max dish price<input name="max_price" type="number" min="0" placeholder="Any price" value={filters.max_price} onChange={changeFilter} /></label>
+              <label>Minimum rating<input name="min_rating" type="number" min="0" max="5" step="0.1" placeholder="Any rating" value={filters.min_rating} onChange={changeFilter} /></label>
+              <label>Max delivery ETA<input name="max_eta_minutes" type="number" min="1" max="240" placeholder="Any time" value={filters.max_eta_minutes} onChange={changeFilter} /></label>
+            </div>
+            <button className="primary-button search-button" disabled={busy} onClick={searchRestaurants}>{busy ? 'Searching…' : 'Apply filters'} <span>⌕</span></button>
+            <div className="restaurant-grid">
+              {restaurants.map((restaurant) => (
+                <article className="restaurant-card" key={restaurant.id}>
+                  <div className="restaurant-art"><span>{restaurant.cuisine}</span><strong>{restaurant.name}</strong><small>{restaurant.city}</small></div>
+                  <div className="restaurant-meta"><span>★ {Number(restaurant.rating).toFixed(1)}</span><span>{restaurant.minimum_eta_minutes} min ETA</span></div>
+                  <div className="restaurant-meta muted"><span>From {money(restaurant.lowest_dish_price)}</span><span>{restaurant.matching_dish_count} matching dishes</span></div>
+                  <button className="secondary-button" onClick={() => openMenu(restaurant)}>View menu <span>→</span></button>
+                </article>
+              ))}
+              {!restaurants.length && <div className="empty-state">No matching restaurants. Try relaxing one of your filters.</div>}
+            </div>
+          </section>
+
+          {menu && (
+            <section className="commerce-panel menu-panel">
+              <div className="panel-title-row"><div><span className="panel-kicker">MENU</span><h3>{menu.restaurant.name}</h3><p>{menu.restaurant.cuisine} · {menu.restaurant.city}</p></div><button className="text-button" onClick={() => setMenu(null)}>Close ×</button></div>
+              {!menu.orderable && <div className="alert error">This restaurant is currently closed. You can view the menu but cannot add dishes.</div>}
+              <div className="dish-list">
+                {menu.dishes.map((dish) => (
+                  <article className="dish-row" key={dish.id}>
+                    <div className="dish-symbol">{dish.veg_type === 'veg' ? '🌿' : dish.veg_type === 'egg' ? '🥚' : '🍗'}</div>
+                    <div className="dish-info"><strong>{dish.name}</strong><span>{dish.spice_level}/5 spice · {dish.prep_minutes} min prep · ETA {dish.eta.eta_minutes} min</span>{dish.allergens?.length > 0 && <small>Allergens: {dish.allergens.join(', ')}</small>}</div>
+                    <div className="dish-action"><strong>{money(dish.price)}</strong><button disabled={!menu.orderable || busy} onClick={() => addDish(dish)}>Add +</button></div>
+                  </article>
+                ))}
+                {!menu.dishes.length && <div className="empty-state">No dishes in this menu match your profile.</div>}
+              </div>
+            </section>
+          )}
+
+          <section className="commerce-panel orders-panel">
+            <div className="panel-title-row"><div><span className="panel-kicker">ORDER HISTORY</span><h3>Your recent orders</h3></div><button className="text-button" onClick={refreshOrders}>Refresh ↻</button></div>
+            <div className="order-list">
+              {orders.map((order) => (
+                <article className="order-row" key={order.order_id}>
+                  <div><strong>{order.restaurant?.name || 'Twiggy restaurant'}</strong><span>{order.items?.length || 0} dish lines · {money(order.total)}</span><small className="order-id">{order.order_id.slice(0, 8)}…</small></div>
+                  <div className="order-right"><span className={`order-status status-${order.status.toLowerCase()}`}>{order.status.replaceAll('_', ' ')}</span>{['PLACED','ACCEPTED'].includes(order.status) && <button className="cancel-button" onClick={() => cancelOrder(order.order_id)}>Cancel</button>}</div>
+                </article>
+              ))}
+              {!orders.length && <div className="empty-state">Your placed orders will appear here. Status updates refresh automatically.</div>}
+            </div>
+          </section>
+        </div>
+
+        <aside className="commerce-side-column">
+          <section className="commerce-panel cart-panel">
+            <div className="panel-title-row"><div><span className="panel-kicker">YOUR BASKET</span><h3>Live cart</h3></div><span className="cart-count">{cart?.item_count || 0}</span></div>
+            {cart?.restaurant && <div className="cart-restaurant">{cart.restaurant.name}</div>}
+            <div className="cart-items">
+              {(cart?.items || []).map((item) => (
+                <div className="cart-item" key={item.dish_id}>
+                  <div><strong>{item.dish_name}</strong><small>{item.quantity} × {money(item.unit_price)}</small></div>
+                  <div className="cart-item-right"><strong>{money(item.line_total)}</strong><div className="quantity-control"><button onClick={() => updateQuantity(item.dish_id, Math.max(0, item.quantity - 1))}>−</button><span>{item.quantity}</span><button onClick={() => updateQuantity(item.dish_id, item.quantity + 1)}>+</button></div></div>
+                </div>
+              ))}
+              {!cart?.items?.length && <div className="empty-cart">Your cart is empty. Explore a restaurant menu to add a dish.</div>}
+            </div>
+            <button className="text-button" disabled={busy} onClick={clearCart}>Clear cart</button>
+            <div className="cart-total-row"><span>Subtotal</span><strong>{money(cart?.subtotal)}</strong></div>
+            <div className="cart-total-row"><span>Delivery fee</span><strong>Free</strong></div>
+            <div className="cart-grand-total"><span>Total</span><strong>{money(cart?.total)}</strong></div>
+            {cart?.items?.length > 0 && <>
+              <div className={`budget-note ${cart.within_default_budget ? 'budget-ok' : 'budget-over'}`}>{cart.within_default_budget ? '✓ Within your default budget' : `Above your default budget (${money(cart.default_budget)})`}</div>
+              <button className="primary-button full-button" disabled={busy} onClick={makePreview}>Preview order <span>→</span></button>
+            </>}
+          </section>
+
+          {preview && (
+            <section className="commerce-panel preview-panel">
+              <span className="panel-kicker">SAFETY REVIEW PASSED</span>
+              <h3>Confirm your order</h3>
+              <div className="safety-check"><span>✓</span> Dietary preference verified</div>
+              <div className="safety-check"><span>✓</span> Allergens checked</div>
+              <div className="safety-check"><span>✓</span> Restaurant availability checked</div>
+              <div className="safety-check"><span>✓</span> Cart price recalculated</div>
+              <div className="preview-total"><span>Order total</span><strong>{money(preview.total)}</strong></div>
+              <p className="preview-eta">Estimated delivery: {preview.estimated_delivery_minutes} minutes</p>
+              {preview.requires_high_value_confirmation && <label className="high-value-check"><input type="checkbox" checked={highValueAcknowledged} onChange={(e) => setHighValueAcknowledged(e.target.checked)} /> I explicitly approve this order above ₹2,000.</label>}
+              <button className="primary-button full-button" disabled={busy || (preview.requires_high_value_confirmation && !highValueAcknowledged)} onClick={confirmOrder}>Yes, place order <span>✓</span></button>
+              <button className="cancel-preview" onClick={() => setPreview(null)}>Not now</button>
+              <small className="expiry-note">Confirmation expires at {new Date(preview.expires_at).toLocaleTimeString()}.</small>
+            </section>
+          )}
+        </aside>
+      </div>
+    </section>
+  );
+}
