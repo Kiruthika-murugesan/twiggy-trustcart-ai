@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../api.js';
+import FoodImage, {cuisines} from './FoodImage.jsx';
 
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
 
@@ -56,6 +57,10 @@ export default function CommerceDashboard({ token, user }) {
     const timer = window.setInterval(() => refreshOrders().catch(() => {}), 6000);
     return () => window.clearInterval(timer);
   }, [refreshOrders]);
+
+  useEffect(() => {
+    if(menu) document.getElementById('restaurant-menu')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }, [menu]);
 
   function changeFilter(event) {
     setFilters((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -163,23 +168,46 @@ export default function CommerceDashboard({ token, user }) {
   }
 
   return (
-    <section className="commerce-shell">
+    <section className="commerce-shell" id="discover">
       <div className="commerce-heading">
         <div>
-          <div className="eyebrow">PHASE 2 · COMMERCE ENGINE</div>
+          <div className="eyebrow">EXPLORE THE MENU</div>
           <h2>Find your next favourite.</h2>
-          <p>Restaurants and menus are filtered against your saved food profile. Every cart action is checked by the backend.</p>
+          <p>Find something delicious in your city. Browse by cuisine, price or delivery time.</p>
         </div>
         <div className="profile-chip"><span className="profile-chip-dot" />{user?.profile?.city} · {user?.profile?.diet}</div>
       </div>
 
+      <div className="cuisine-picker" aria-label="Filter by cuisine">
+        <button className={'cuisine-tile all-cuisines '+(!filters.cuisine?'active':'')} aria-pressed={!filters.cuisine} onClick={()=>setFilters(f=>({...f,cuisine:''}))}><span className="all-food-icon">✳</span><strong>All food</strong></button>
+        {cuisines.map(([cuisine,kind])=><button className={'cuisine-tile '+(filters.cuisine===cuisine?'active':'')} key={cuisine} aria-pressed={filters.cuisine===cuisine} onClick={()=>setFilters(f=>({...f,cuisine}))}><FoodImage kind={kind}/><strong>{cuisine}</strong></button>)}
+      </div>
+      <p className="image-disclaimer">Food photos are representative AI-generated illustrations.</p>
       {error && <div className="alert error commerce-alert">{error}</div>}
-      {notice && <div className="alert success commerce-alert">{notice}</div>}
+      {notice && <div className="alert success commerce-alert" role="status">{notice} <a href="#manual-cart">View cart</a></div>}
 
       <div className="commerce-layout">
         <div className="commerce-main-column">
+          {menu && (
+            <section className="commerce-panel menu-panel" id="restaurant-menu">
+              <div className="panel-title-row"><div><span className="panel-kicker">MENU</span><h3>{menu.restaurant.name}</h3><p>{menu.restaurant.cuisine} · {menu.restaurant.city}</p></div><button className="text-button" onClick={() => setMenu(null)}>Close ×</button></div>
+              {!menu.orderable && <div className="alert error">This restaurant is currently closed. You can view the menu but cannot add dishes.</div>}
+              <div className="dish-list">
+                {menu.dishes.map((dish) => (
+                  <article className="dish-row" key={dish.id}>
+                    <div className="dish-image-wrap"><FoodImage name={dish.name} cuisine={menu.restaurant.cuisine}/><span className={'diet-dot '+(dish.veg_type==='veg'?'is-veg':'is-nonveg')} title={dish.veg_type} aria-label={dish.veg_type}/></div>
+                    <div className="dish-info"><strong>{dish.name}</strong><span>{dish.spice_level}/5 spice · {dish.prep_minutes} min prep · ETA {dish.eta.eta_minutes} min</span>{dish.allergens?.length > 0 && <small>Allergens: {dish.allergens.join(', ')}</small>}</div>
+                    <div className="dish-action"><strong>{money(dish.price)}</strong><button disabled={!menu.orderable || busy || dish.eligible===false} onClick={() => addDish(dish)}>{dish.eligible===false?'Unavailable':'Add +'}</button></div>
+                  </article>
+                ))}
+                {!menu.dishes.length && <div className="empty-state">No dishes in this menu match your profile.</div>}
+              </div>
+            </section>
+          )}
+
+
           <section className="commerce-panel">
-            <div className="panel-title-row"><div><span className="panel-kicker">DISCOVER</span><h3>Restaurants for you</h3></div><span className="result-count">{restaurants.length} matches</span></div>
+            <div className="panel-title-row"><div><h3>Restaurants for you</h3></div><span className="result-count">{restaurants.length} matches</span></div>
             <div className="filter-grid">
               <label>Cuisine<select name="cuisine" value={filters.cuisine} onChange={changeFilter}><option value="">All cuisines</option>{['South Indian','North Indian','Chinese','Street Food','Healthy','Seafood','Biryani','Desserts'].map((x) => <option key={x}>{x}</option>)}</select></label>
               <label>Max dish price<input name="max_price" type="number" min="0" placeholder="Any price" value={filters.max_price} onChange={changeFilter} /></label>
@@ -190,39 +218,23 @@ export default function CommerceDashboard({ token, user }) {
             <div className="restaurant-grid">
               {restaurants.map((restaurant) => (
                 <article className="restaurant-card" key={restaurant.id}>
-                  <div className="restaurant-art"><span>{restaurant.cuisine}</span><strong>{restaurant.name}</strong><small>{restaurant.city}</small></div>
+                  <div className="restaurant-art"><FoodImage cuisine={restaurant.cuisine}/><span className="cuisine-badge">{restaurant.cuisine}</span></div>
+                  <div className="restaurant-body"><h4>{restaurant.name}</h4><small className="restaurant-city">{restaurant.city}</small>
                   <div className="restaurant-meta"><span>★ {Number(restaurant.rating).toFixed(1)}</span><span>{restaurant.minimum_eta_minutes} min ETA</span></div>
                   <div className="restaurant-meta muted"><span>From {money(restaurant.lowest_dish_price)}</span><span>{restaurant.matching_dish_count} matching dishes</span></div>
-                  <button className="secondary-button" onClick={() => openMenu(restaurant)}>View menu <span>→</span></button>
+                  <button className="secondary-button" onClick={() => openMenu(restaurant)}>View menu <span>→</span></button></div>
                 </article>
               ))}
               {!restaurants.length && <div className="empty-state">No matching restaurants. Try relaxing one of your filters.</div>}
             </div>
           </section>
 
-          {menu && (
-            <section className="commerce-panel menu-panel">
-              <div className="panel-title-row"><div><span className="panel-kicker">MENU</span><h3>{menu.restaurant.name}</h3><p>{menu.restaurant.cuisine} · {menu.restaurant.city}</p></div><button className="text-button" onClick={() => setMenu(null)}>Close ×</button></div>
-              {!menu.orderable && <div className="alert error">This restaurant is currently closed. You can view the menu but cannot add dishes.</div>}
-              <div className="dish-list">
-                {menu.dishes.map((dish) => (
-                  <article className="dish-row" key={dish.id}>
-                    <div className="dish-symbol">{dish.veg_type === 'veg' ? '🌿' : dish.veg_type === 'egg' ? '🥚' : '🍗'}</div>
-                    <div className="dish-info"><strong>{dish.name}</strong><span>{dish.spice_level}/5 spice · {dish.prep_minutes} min prep · ETA {dish.eta.eta_minutes} min</span>{dish.allergens?.length > 0 && <small>Allergens: {dish.allergens.join(', ')}</small>}</div>
-                    <div className="dish-action"><strong>{money(dish.price)}</strong><button disabled={!menu.orderable || busy} onClick={() => addDish(dish)}>Add +</button></div>
-                  </article>
-                ))}
-                {!menu.dishes.length && <div className="empty-state">No dishes in this menu match your profile.</div>}
-              </div>
-            </section>
-          )}
-
-          <section className="commerce-panel orders-panel">
+          <section className="commerce-panel orders-panel" id="orders">
             <div className="panel-title-row"><div><span className="panel-kicker">ORDER HISTORY</span><h3>Your recent orders</h3></div><button className="text-button" onClick={refreshOrders}>Refresh ↻</button></div>
             <div className="order-list">
               {orders.map((order) => (
                 <article className="order-row" key={order.order_id}>
-                  <div><strong>{order.restaurant?.name || 'Twiggy restaurant'}</strong><span>{order.items?.length || 0} dish lines · {money(order.total)}</span><small className="order-id">{order.order_id.slice(0, 8)}…</small></div>
+                  <div className="order-summary"><FoodImage name={order.items?.[0]?.dish_name}/><div><strong>{order.restaurant?.name || 'Twiggy restaurant'}</strong><span>{order.items?.map(x=>x.quantity+' × '+x.dish_name).join(', ') || 'Order details'}</span><span className="order-amount">{money(order.total)} · {order.items?.length || 0} dish lines</span><small className="order-id">{order.order_id.slice(0, 8)}…</small></div></div>
                   <div className="order-right"><span className={`order-status status-${order.status.toLowerCase()}`}>{order.status.replaceAll('_', ' ')}</span>{['PLACED','ACCEPTED'].includes(order.status) && <button className="cancel-button" onClick={() => cancelOrder(order.order_id)}>Cancel</button>}</div>
                 </article>
               ))}
@@ -232,13 +244,13 @@ export default function CommerceDashboard({ token, user }) {
         </div>
 
         <aside className="commerce-side-column">
-          <section className="commerce-panel cart-panel">
+          <section className="commerce-panel cart-panel" id="manual-cart">
             <div className="panel-title-row"><div><span className="panel-kicker">YOUR BASKET</span><h3>Live cart</h3></div><span className="cart-count">{cart?.item_count || 0}</span></div>
             {cart?.restaurant && <div className="cart-restaurant">{cart.restaurant.name}</div>}
             <div className="cart-items">
               {(cart?.items || []).map((item) => (
                 <div className="cart-item" key={item.dish_id}>
-                  <div><strong>{item.dish_name}</strong><small>{item.quantity} × {money(item.unit_price)}</small></div>
+                  <div className="cart-item-food"><FoodImage name={item.dish_name}/><div><strong>{item.dish_name}</strong><small>{item.quantity} × {money(item.unit_price)}</small></div></div>
                   <div className="cart-item-right"><strong>{money(item.line_total)}</strong><div className="quantity-control"><button onClick={() => updateQuantity(item.dish_id, Math.max(0, item.quantity - 1))}>−</button><span>{item.quantity}</span><button onClick={() => updateQuantity(item.dish_id, item.quantity + 1)}>+</button></div></div>
                 </div>
               ))}
@@ -246,7 +258,7 @@ export default function CommerceDashboard({ token, user }) {
             </div>
             <button className="text-button" disabled={busy} onClick={clearCart}>Clear cart</button>
             <div className="cart-total-row"><span>Subtotal</span><strong>{money(cart?.subtotal)}</strong></div>
-            <div className="cart-total-row"><span>Delivery fee</span><strong>Free</strong></div>
+            <div className="cart-total-row"><span>Delivery fee</span><strong>{cart?.delivery_fee ? money(cart.delivery_fee) : "Free"}</strong></div>
             <div className="cart-grand-total"><span>Total</span><strong>{money(cart?.total)}</strong></div>
             {cart?.items?.length > 0 && <>
               <div className={`budget-note ${cart.within_default_budget ? 'budget-ok' : 'budget-over'}`}>{cart.within_default_budget ? '✓ Within your default budget' : `Above your default budget (${money(cart.default_budget)})`}</div>

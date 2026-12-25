@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from "react";
 import "./genie.css";
 import {apiRequest,streamRequest} from "../api.js";
 import {useGenieVoice} from "./useGenieVoice.js";
+import FoodImage from "./FoodImage.jsx";
 
 const examples=["Find vegetarian food under ₹300 within 30 minutes","Get me a mild Jain meal","My usual","Show my cart","300 rupees ke andar veg biryani dikhao"];
 const stages=["PLACED","ACCEPTED","PREPARING","OUT_FOR_DELIVERY","DELIVERED"];
@@ -55,12 +56,12 @@ export default function GenieChat({token,children}) {
   }
   const last=messages[messages.length-1],traces=[...messages.flatMap(x=>x.trace||[]),...liveTrace.filter(Boolean)];
   return <><section className="genie-shell" id="genie-chat" aria-label="Twiggy Genie AI">
-    <div className="genie-top"><div><div className="genie-kicker">AI food assistant</div><h2>Twiggy Genie</h2><p>Discover food, review your cart, then confirm your order.</p></div><span className="genie-powered">Gemini · MCP</span></div>
+    <div className="genie-top"><div className="genie-title"><div className="genie-avatar" aria-hidden="true">✦</div><div><h2>Meet your Genie</h2><p>Ask for a meal, set your budget, or reorder a favourite.</p></div></div><span className="genie-powered"><i/> Gemini · MCP</span></div>
     <div className="genie-layout"><div className="genie-main">
     <div className="genie-messages" role="log" aria-live="polite">
       {messages.map((m,i)=><div key={i} className={"genie-message "+m.role}>
         <span className="genie-author">{m.role==="user"?"You":"Genie"}</span><div>{m.reply}</div>
-        {i===messages.length-1&&m.options?.length>0&&<div className="genie-option-grid">{m.options.map(o=><button className="genie-option-card" key={o.number} disabled={busy} onClick={()=>send("Choose option "+o.number)}><strong>{o.name}</strong><small>{o.restaurant}</small><span>₹{o.total??o.price} · {o.eta} min{o.rating?" · ★ "+o.rating:""}</span><small>Choose option {o.number}</small></button>)}</div>}
+        {i===messages.length-1&&m.options?.length>0&&<div className="genie-option-grid">{m.options.map(o=><button className="genie-option-card" key={o.number} disabled={busy} onClick={()=>send("Choose option "+o.number)}><FoodImage name={o.name}/><div className="option-content"><strong>{o.name}</strong><small>{o.restaurant}</small><span>₹{o.total??o.price} · {o.eta} min{o.rating?" · ★ "+o.rating:""}</span><small className="option-choose">Choose option {o.number} →</small></div></button>)}</div>}
       </div>)}
       {busy&&<div className="genie-message genie"><span className="genie-author">Genie</span>{partial||"Checking your request…"}</div>}
       <div ref={endRef}/>
@@ -77,8 +78,8 @@ export default function GenieChat({token,children}) {
     <form className="genie-form" onSubmit={e=>{e.preventDefault();send(input);}}><input aria-label="Message Genie" placeholder="What are you craving?" value={input} onChange={e=>setInput(e.target.value)} maxLength={1200}/><button className="genie-primary" type="submit" disabled={busy||!input.trim()}>Send</button></form>
     <small className="genie-note">Gemini interprets your request. The backend checks food restrictions and requires confirmation. This is a simulated ordering system, not a real food-delivery service.</small>
     </div><aside className="genie-side">
-      <section className="genie-panel"><h3>Live cart</h3>{!cart?<small>Waiting for cart…</small>:!cart.items?.length?<small>Your cart is empty.</small>:<><small>{cart.restaurant?.name}</small>{cart.items.map(x=><div className="genie-cart-row" key={x.dish_id}><span>{x.quantity} × {x.dish_name}</span><strong>₹{x.line_total}</strong></div>)}<div className="genie-cart-row genie-total"><span>Total</span><strong>₹{cart.total}</strong></div><small>Estimated delivery: {cart.estimated_delivery_minutes} min</small><div className="genie-examples"><button disabled={busy} onClick={()=>send("preview my cart")}>Review cart</button><button disabled={busy} onClick={()=>send("swap for something less spicy")}>Less spicy</button></div></>}</section>
-      {order&&<section className="genie-panel"><h3>Live order tracking</h3><strong>{order.status?.replaceAll("_"," ")}</strong><div className="genie-stages">{stages.map((x,i)=><div key={x} className={stages.indexOf(order.status)>=i?"complete":""}>{x.replaceAll("_"," ")}</div>)}</div><small>{notice||"Simulated order status"}</small><button disabled={busy} onClick={()=>send("track my order")}>Refresh status</button></section>}
+      <section className="genie-panel"><h3>🛍 Your live cart</h3>{!cart?<small>Waiting for cart…</small>:!cart.items?.length?<div className="genie-empty-cart"><span aria-hidden="true">🛍</span><strong>Your cart is empty</strong><small>Choose a dish to get started.</small></div>:<><small>{cart.restaurant?.name}</small>{cart.items.map(x=><div className="genie-cart-row" key={x.dish_id}><div className="genie-cart-food"><FoodImage name={x.dish_name}/><span>{x.quantity} × {x.dish_name}</span></div><strong>₹{x.line_total}</strong></div>)}<div className="genie-cart-row genie-total"><span>Total</span><strong>₹{cart.total}</strong></div><small>Estimated delivery: {cart.estimated_delivery_minutes} min</small><div className="genie-examples"><button disabled={busy} onClick={()=>send("preview my cart")}>Review cart</button><button disabled={busy} onClick={()=>send("swap for something less spicy")}>Less spicy</button></div></>}</section>
+      {order&&<section className="genie-panel"><h3>Live order tracking</h3>{order.items?.length>0&&<div className="tracking-food"><FoodImage name={order.items[0].dish_name}/><span>{order.items.map(x=>x.quantity+" × "+x.dish_name).join(", ")}</span></div>}<strong>{order.status?.replaceAll("_"," ")}</strong><div className="genie-stages">{stages.map((x,i)=><div key={x} className={stages.indexOf(order.status)>=i?"complete":""}>{x.replaceAll("_"," ")}</div>)}</div><small>{notice||"Simulated order status"}</small><button disabled={busy} onClick={()=>send("track my order")}>Refresh status</button></section>}
       <section className="genie-trace"><button className="genie-trace-toggle" onClick={()=>setTraceOpen(x=>!x)} aria-expanded={traceOpen}>Tool activity <span>{traces.length} calls {traceOpen?"−":"+"}</span></button>
       {traceOpen&&<div className="genie-trace-items">{!traces.length?<p>No tools called yet.</p>:traces.slice(-35).map((t,i)=><div className="genie-trace-line" key={i}><code>{t.tool}{t.source==="commerce"?" (cart API)":""}</code><span className={"genie-"+t.status}>{t.status}</span></div>)}</div>}</section>
     </aside></div>

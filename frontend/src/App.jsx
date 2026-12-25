@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from './api.js';
 import CommerceDashboard from './components/CommerceDashboard.jsx';
 import GenieChat from './components/GenieChat.jsx';
+import FoodImage from './components/FoodImage.jsx';
 
 const CITIES = ['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune'];
 const DIETS = [
@@ -21,6 +22,7 @@ function App() {
   const [health, setHealth] = useState(null);
   const [dataset, setDataset] = useState(null);
   const [editProfile, setEditProfile] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
   const [form, setForm] = useState({
     full_name: '', email: '', password: '', address: '', city: 'Chennai',
@@ -147,6 +149,7 @@ function App() {
 
   async function signOut() {
     setEditProfile(false);
+    setShowProfile(false);
     sessionStorage.removeItem('twiggy_token');
     setToken('');
     setUser(null);
@@ -155,48 +158,42 @@ function App() {
 
   return (
     <main className="app-shell">
-      <div className="ambient ambient-one" />
-      <div className="ambient ambient-two" />
       <header className="topbar">
         <a className="brand" href="#home" aria-label="Twiggy TrustCart home">
-          <span className="brand-mark">t</span>
+          <span className="brand-mark" aria-hidden="true">✳</span>
           <span>Twiggy<span className="brand-light">Genie</span></span>
         </a>
+        {user && <nav className="main-nav" aria-label="Main navigation"><a href="#genie-chat">✦ Ask Genie</a><a href="#discover">Discover</a><a href="#manual-cart">Cart</a><a href="#orders">Orders</a></nav>}
         <div className="topbar-right">
-          <span className={`status-pill ${dbConnected ? 'online' : 'offline'}`}>
-            <i /> MongoDB {dbConnected ? 'connected' : 'not connected'}
-          </span>
-          {user && <button className="text-button" onClick={signOut}>Sign out</button>}
+          {user ? <><span className="location-chip">⌖ {user.profile?.city}</span><button className="profile-button" onClick={()=>setShowProfile(x=>!x)} aria-expanded={showProfile} aria-controls="food-profile"><span className="avatar">{(user.profile?.full_name||'U').charAt(0).toUpperCase()}</span><span>Profile</span></button><button className="text-button signout-button" onClick={signOut}>Sign out</button></> : <span className={'status-pill '+(dbConnected ? 'online' : 'offline')}><i /> {dbConnected ? 'Service online' : 'Connecting to service'}</span>}
         </div>
       </header>
 
-      <section className="hero-grid" id="home">
+      <section className={'hero-grid '+(user ? 'signed-in' : 'signed-out')+(user && showProfile?' profile-open':'')} id="home">
         <div className="hero-copy">
-          <div className="eyebrow"><span className="sparkle">✦</span> FOOD, WITH A LITTLE MORE INTELLIGENCE</div>
-          <h1>Good food.<br /><span>Clear conscience.</span></h1>
-          <p className="hero-description">
-            Meet your food-ordering genie. It understands your preferences and checks every choice before it reaches your cart.
-          </p>
-          <div className="feature-pills">
-            <span>✳ Allergy-aware</span><span>◈ Diet-conscious</span><span>⌁ Budget-aware</span>
+          <div className="hero-text">
+            <div className="eyebrow"><span className="sparkle">✦</span> YOUR AI FOOD COMPANION</div>
+            <h1>{user ? <>Hungry, {(user.profile?.full_name||'foodie').split(' ')[0]}?<br/><span>Let’s find your favourite.</span></> : <>Good food,<br/><span>made for you.</span></>}</h1>
+            <p className="hero-description">{user ? 'Tell Genie what you crave. Find food that fits your preferences, budget and delivery time.' : 'Discover delicious food and order with confidence. Your AI Genie checks your preferences, budget and listed allergens before you confirm.'}</p>
+            <div className="feature-pills"><span>✓ Diet-aware</span><span>✓ Allergy checks</span><span>✓ Budget-aware</span></div>
+            {user && <div className="hero-actions"><a className="primary-button" href="#genie-chat">✦ Ask Genie <span>↗</span></a><a className="hero-secondary" href="#discover">Explore menus →</a></div>}
           </div>
-          <div className="hero-note">
-            <div className="shield-icon">✓</div>
-            <div><strong>TrustCart Safety Shield</strong><small>Safety checks are enforced by the backend, not just by AI instructions.</small></div>
+          <div className="hero-food">
+            <FoodImage kind="hero" eager className="hero-photo"/>
+            <div className="hero-photo-tag"><span className="photo-star">✦</span><div><strong>Something for every craving</strong><small>Explore 3,000 dishes across 6 cities</small></div></div>
           </div>
-          <div className="stats-row">
+          {!user && <div className="stats-row">
             <div><strong>{dataset?.restaurants ?? '—'}</strong><small>Restaurants</small></div>
             <div><strong>{dataset?.dishes?.toLocaleString('en-IN') ?? '—'}</strong><small>Dishes</small></div>
-            <div><strong>{dataset?.intents ?? '—'}</strong><small>Sample intents</small></div>
-          </div>
+            <div><strong>6</strong><small>Cities</small></div>
+          </div>}
         </div>
-
-        <section className="auth-card">
+        {(!user || showProfile) && <section className="auth-card" id="food-profile">
           {!user ? (
             <>
               <div className="card-heading">
                 <div className="card-icon">✦</div>
-                <div><div className="card-kicker">YOUR TABLE IS READY</div><h2>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2></div>
+                <div><div className="card-kicker">WELCOME TO TWIGGY</div><h2>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2></div>
               </div>
               <div className="mode-switch" role="tablist" aria-label="Authentication mode">
                 <button className={mode === 'signup' ? 'selected' : ''} onClick={() => { setMode('signup'); setError(''); }}>Sign up</button>
@@ -229,7 +226,7 @@ function App() {
             <div className="profile-view">
               <div className="card-heading">
                 <div className="card-icon">✓</div>
-                <div><div className="card-kicker">SIGNED IN SUCCESSFULLY</div><h2>Hello, {user.profile?.full_name || 'there'}.</h2></div>
+                <div><div className="card-kicker">YOUR FOOD PROFILE</div><h2>Hello, {user.profile?.full_name || 'there'}.</h2></div>
               </div>
               <p className="profile-email">{user.email}</p>
               <div className="profile-list">{profileRows.map(([label, value]) => <div className="profile-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
@@ -245,27 +242,28 @@ function App() {
                 <button className="primary-button" type="submit" disabled={busy}>Save preferences</button>
                 <button className="text-button" type="button" onClick={() => setEditProfile(false)}>Cancel</button>
               </form> : <button className="text-button" onClick={beginEdit}>Edit food profile</button>}
-              <div className="phase-callout"><strong>Your food assistant is ready.</strong><span>Chat with Genie below, or browse the menu and cart manually.</span></div>
+              
               {notice && <div className="alert success">{notice}</div>}
               {error && <div className="alert error">{error}</div>}
-              <a className="primary-button" href="#genie-chat" style={{textDecoration:"none"}}>Open Genie chat <span>↓</span></a>
+              <button className="primary-button" onClick={()=>setShowProfile(false)}>Done <span>✓</span></button>
               <button className="text-button" onClick={refreshSystem}>Refresh system status ↻</button>
             </div>
           )}
-        </section>
+        </section>}
       </section>
 
       {user && <GenieChat key={token + profileVersion} token={token}><CommerceDashboard token={token} user={user} /></GenieChat>}
 
-      <section className="system-strip">
-        <div className="strip-heading"><span className="strip-dot" /> SYSTEM STATUS</div>
+      <details className="system-strip">
+        <summary>Service &amp; dataset status <span>{dbConnected && seeded ? "✓ Connected" : "Check status"}</span></summary>
+
         <div className="system-items">
           <div className="system-item"><span className={`check ${dbConnected ? 'good' : ''}`}>{dbConnected ? '✓' : '!'}</span><div><strong>MongoDB</strong><small>{dbConnected ? 'Connected' : 'Waiting for database'}</small></div></div>
           <div className="system-item"><span className={`check ${seeded ? 'good' : ''}`}>{seeded ? '✓' : '○'}</span><div><strong>Official dataset</strong><small>{seeded ? '120 restaurants · 3,000 dishes · 40 intents' : 'Run the dataset seed command'}</small></div></div>
           <div className="system-item"><span className="check good">✓</span><div><strong>API foundation</strong><small>FastAPI · JWT · profile endpoints</small></div></div>
         </div>
-      </section>
-      <footer><span>TWIGGY GENIE / TRUSTCART AI</span><span>Built for India AI Open · Round 2</span></footer>
+      </details>
+      <footer><span><strong>Twiggy Genie</strong> · Simulated ordering only</span><span>Food images are AI-generated illustrations, not actual menu photos. · India AI Open</span></footer>
     </main>
   );
 }
