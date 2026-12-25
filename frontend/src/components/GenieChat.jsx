@@ -1,14 +1,16 @@
 import React,{useEffect,useRef,useState} from "react";
 import "./genie.css";
 import {apiRequest,streamRequest} from "../api.js";
+import {useGenieVoice} from "./useGenieVoice.js";
 
-const examples=["Find vegetarian food under ₹300 within 30 minutes","Get me a mild Jain meal","My usual","Show my cart"];
+const examples=["Find vegetarian food under ₹300 within 30 minutes","Get me a mild Jain meal","My usual","Show my cart","300 rupees ke andar veg biryani dikhao"];
 const stages=["PLACED","ACCEPTED","PREPARING","OUT_FOR_DELIVERY","DELIVERED"];
 export default function GenieChat({token,children}) {
   const [messages,setMessages]=useState([{role:"genie",reply:"Hi! I'm Twiggy Genie. Tell me what you're craving, your budget, and any dietary preferences."}]);
   const [input,setInput]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
   const [liveTrace,setLiveTrace]=useState([]),[partial,setPartial]=useState(""),[cart,setCart]=useState(null);
   const [order,setOrder]=useState(null),[traceOpen,setTraceOpen]=useState(true),[notice,setNotice]=useState("");
+  const voice=useGenieVoice(text=>setInput(old=>(old.trim()?old.trim()+" "+text:text).slice(0,1200)));
   const endRef=useRef(null),alive=useRef(true),inFlight=useRef(false),request=useRef(null),chatId=useRef(null);
   if(!chatId.current) chatId.current=globalThis.crypto.randomUUID();
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;request.current?.abort();};},[]);
@@ -28,6 +30,7 @@ export default function GenieChat({token,children}) {
   },[token,order?.order_id]);
   async function send(text){
     const clean=text.trim();if(!clean||inFlight.current)return;
+    voice.stopListening();voice.stopSpeaking();
     inFlight.current=true;setBusy(true);setInput("");setPartial("");setLiveTrace([]);setNotice("");
     setMessages(old=>[...old,{role:"user",reply:clean}]); request.current=new AbortController();
     let answer=null;
@@ -42,6 +45,7 @@ export default function GenieChat({token,children}) {
       if(!answer)throw new Error("Response interrupted. Check your cart and orders before retrying.");
       if(alive.current){
         setMessages(old=>[...old,{role:"genie",...answer}]);
+        voice.speak(answer.reply);
         if(answer.cart)setCart(answer.cart);
         if(answer.order?.order_id)setOrder(answer.order);
         setRefresh(n=>n+1);
@@ -63,6 +67,13 @@ export default function GenieChat({token,children}) {
     </div>
     {last.confirmation&&!busy&&<div className="genie-confirm"><strong>{last.confirmation==="high_value"?"Confirm high-value order":"Review your order"}</strong><span>Review item, final total and delivery estimate above.</span><div><button onClick={()=>send("yes")} className="genie-primary">{last.confirmation==="high_value"?"Yes, confirm high-value order":"Yes, place order"}</button><button onClick={()=>send("no")}>Not now</button></div></div>}
     {messages.length===1&&<div className="genie-examples">{examples.map(x=><button key={x} onClick={()=>send(x)} disabled={busy}>{x}</button>)}</div>}
+    <div className="genie-voice-bar" aria-label="Voice and meal suggestions">
+      <button type="button" className={voice.listening?"genie-listening":""} disabled={busy||!voice.recognitionAvailable} aria-pressed={voice.listening} onClick={voice.startListening}>{voice.listening?"Stop mic":"🎙 Speak"}</button>
+      <button type="button" disabled={!voice.playbackAvailable} aria-pressed={voice.autoRead} onClick={voice.toggleAutoRead}>{voice.autoRead?"Read replies: on":"Read replies: off"}</button>
+      {voice.playbackAvailable&&last.role==="genie"&&!busy&&<button type="button" onClick={()=>voice.speaking?voice.stopSpeaking():voice.speak(last.reply,true)}>{voice.speaking?"Stop audio":"Read last reply"}</button>}
+      <button type="button" disabled={busy} onClick={()=>send("Suggest food for this time of day")}>Suggest food for now (IST)</button>
+    </div>
+    <small className="genie-voice-note" role="status">{voice.notice||(!voice.recognitionAvailable?"Microphone input is not supported here; typing still works.":"English or Hinglish · Review voice transcripts before sending. Browser speech services may process audio.")}</small>
     <form className="genie-form" onSubmit={e=>{e.preventDefault();send(input);}}><input aria-label="Message Genie" placeholder="What are you craving?" value={input} onChange={e=>setInput(e.target.value)} maxLength={1200}/><button className="genie-primary" type="submit" disabled={busy||!input.trim()}>Send</button></form>
     <small className="genie-note">Gemini interprets your request. The backend checks food restrictions and requires confirmation. This is a simulated ordering system, not a real food-delivery service.</small>
     </div><aside className="genie-side">
