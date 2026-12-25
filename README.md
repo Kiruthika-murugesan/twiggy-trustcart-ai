@@ -1,80 +1,587 @@
 # Twiggy TrustCart AI
-India AI Open · Round 2 · AI Engineer Build
 
-A safety-first simulated food-ordering assistant. React + Vite frontend, FastAPI + MongoDB commerce backend, official authenticated MCP SDK, and Gemini intent interpretation. All orders are simulated; no payment or real deliveries.
+**India AI Open · Round 2 · AI Engineer Build**
+
+Twiggy TrustCart AI is a safety-first, AI-powered food-ordering assistant that enables users to discover restaurants, select dishes, manage their cart, confirm orders and track simulated deliveries through natural-language conversations.
+
+The application integrates a React frontend, FastAPI commerce backend, MongoDB database, authenticated Model Context Protocol (MCP) server and Google Gemini AI.
+
+All orders are simulated. No real payments or food deliveries are processed.
+
+---
+
 ## Live Deployment
 
-- Frontend: https://twiggy-trustcart-ai.vercel.app
-- Backend: https://twiggy-trustcart-ai.onrender.com
-- API Documentation: https://twiggy-trustcart-ai.onrender.com/docs
-- MCP Endpoint: https://twiggy-trustcart-ai.onrender.com/mcp
-- Health Check: https://twiggy-trustcart-ai.onrender.com/api/health
+| Component | Link |
+|---|---|
+| Frontend | https://twiggy-trustcart-ai.vercel.app |
+| Backend | https://twiggy-trustcart-ai.onrender.com |
+| API Documentation | https://twiggy-trustcart-ai.onrender.com/docs |
+| MCP Endpoint | https://twiggy-trustcart-ai.onrender.com/mcp |
+| Health Check | https://twiggy-trustcart-ai.onrender.com/api/health |
+| GitHub Repository | https://github.com/Kiruthika-murugesan/twiggy-trustcart-ai |
 
-### Evaluator Demo Account
+---
 
-- Email: judge-demo@example.com
-- Password: TwiggyDemo2026!
+## Evaluator Demo Account
 
-This is a synthetic demo account. All orders are simulated.
+Use the following synthetic demo account to explore the deployed application:
 
-### Verified Test Results
+- Email: `judge-demo@example.com`
+- Password: `TwiggyDemo2026!`
 
-| Metric | Local Evaluation | Hosted Smoke Test |
+Evaluators can also register a fresh account with their own dietary preferences, allergies and budget.
+
+This is an intentionally public, synthetic demo account. It contains no real payment information or private identity data. Shared order history may be visible to other users of this demo account.
+
+---
+
+## Project Highlights
+
+- 120 restaurants across 6 Indian cities
+- 3,000 dishes from the official dataset
+- 40 official evaluation intents
+- 8 authenticated MCP tools
+- 71 passing automated backend tests
+- 85% task success in the final hosted evaluation
+- Zero detected constraint violations in the final evaluation
+- Voice-enabled food ordering
+- Hinglish food ordering
+- Time-based food recommendations
+- Preference memory from previous orders
+- Streaming AI chat with visible tool activity
+- Live cart and simulated delivery tracking
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React.js, Vite, JavaScript, CSS |
+| Backend | Python, FastAPI |
+| Database | MongoDB Atlas |
+| AI Model | Google Gemini |
+| AI Integration | Gemini API with structured intent interpretation |
+| MCP | Official Python MCP SDK |
+| MCP Transport | Streamable HTTP |
+| Authentication | JWT and Argon2 password hashing |
+| Streaming | Server-Sent Events (SSE) |
+| Voice Input | Browser Speech Recognition API |
+| Voice Output | Browser Speech Synthesis API |
+| Testing | Pytest, MCP Inspector, custom evaluation runner |
+| Frontend Deployment | Vercel |
+| Backend Deployment | Render |
+| Version Control | Git and GitHub |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    U[User] --> F[React and Vite Frontend]
+    F --> A[FastAPI Backend]
+    A --> AUTH[Authentication and User Profile]
+    A --> G[Genie AI Agent]
+    G --> L[Google Gemini API]
+    G --> MCP[Authenticated MCP Client]
+    EXT[External MCP-capable Assistant] --> S[MCP Server]
+    MCP --> S
+    S --> C[Commerce Services]
+    C --> SAFETY[Backend Safety Guardrails]
+    AUTH --> DB[(MongoDB Atlas)]
+    SAFETY --> DB
+    C --> SIM[Order Status Simulator]
+    SIM --> DB
+    A --> SSE[Server-Sent Events]
+    SSE --> F
+```
+
+The AI model interprets the user's intent. The commerce backend independently validates dietary restrictions, allergens, budget constraints, cart state and order confirmation before performing sensitive actions.
+
+Both Genie and external MCP clients use the same commerce tools.
+
+For a detailed architecture explanation, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## Mandatory Requirements
+
+| Requirement | Implementation | Status |
 |---|---|---|
-| Total intents | 40 | 2 |
-| Passed | 33 | 2 |
-| Unresolved | 7 | 0 |
-| Task success | 82.5% | 100% |
-| Detected constraint violations | 0 | 0 |
-| Average MCP calls | 9.38 | 14 |
-| Average latency | 4.95s | 12.54s |
-| Estimated LLM cost | $0 | $0 |
+| M1 - Authentication and Profile | Signup, login, Argon2 password hashing, signed JWT, editable diet, allergens, address and budget, user-scoped carts and orders | Implemented |
+| M2 - Commerce API | Restaurant discovery, menus, price and dietary filters, distance-based ETA, cart operations, closed-restaurant validation and simulated order lifecycle | Implemented |
+| M3 - MCP Server | Eight typed tools, Streamable HTTP transport, per-user authentication and expiring one-use confirmation IDs | Verified using MCP Inspector |
+| M4 - Genie Agent | Gemini-based intent interpretation, clarification, multi-turn quantity and dish replacement, cart review and explicit confirmation | Implemented |
+| M5 - Guardrails | Backend diet and allergen validation, budget checks, confirmation invalidation, high-value confirmation and prompt-injection protection | Implemented and tested |
+| M6 - Evaluation | Reproducible evaluation runner covering all 40 official sample intents | Completed |
+
+Implementation status does not imply that every hidden evaluation case will pass.
+
+---
+
+## Additional Features
+
+### G1 - Streaming Replies and Tool Activity
+
+- Server-Sent Events for streaming responses and progress.
+- Visible MCP tool-call activity.
+- Readable results and validated responses.
+- Live cart panel.
+
+### G2 - Preference Memory
+
+Users can request suggestions based on previous orders using phrases such as:
+
+- "Show me my usual."
+- "Suggest something I ordered before."
+
+Previous preferences are revalidated against the current dietary profile, availability and applicable constraints.
+
+### G3 - Live Order Tracking
+
+Users can track their simulated orders directly through Genie.
+
+The application supports authenticated SSE order-status updates and displays the order timeline.
+
+---
+
+## Bonus Features
+
+### 1. Voice Ordering
+
+Users can speak their food-ordering requests using the microphone button.
+
+The browser-generated transcript is displayed for review and editing before it is submitted.
+
+Speech recognition does not automatically send requests or approve orders.
+
+### 2. Text-to-Speech Responses
+
+Genie supports optional spoken responses through browser speech synthesis.
+
+Users can:
+
+- Enable or disable spoken replies.
+- Read the latest assistant response aloud.
+- Continue using the text interface if speech features are unsupported.
+
+### 3. Hinglish Food Ordering
+
+Genie supports mixed Hindi-English requests, including common Roman Hindi expressions relating to budget, dietary preferences, spice levels and delivery time.
+
+Example requests:
+
+- "300 rupees ke andar veg biryani dikhao."
+- "30 minute ke andar dinner chahiye."
+- "Mujhe spicy vegetarian food chahiye."
+
+Hinglish requests use the same backend validation and MCP ordering workflow.
+
+### 4. Time-Based Food Recommendations
+
+The "Suggest food for now (IST)" feature recommends food according to the current Indian Standard Time and applicable user preferences.
+
+Recommendations consider:
+
+- Time of day
+- Meal context
+- User dietary profile
+- Default budget
+- Restaurant availability
+
+Suggestions do not automatically place orders.
+
+For details, see [Bonus Features](docs/BONUS_FEATURES.md).
+
+---
+
+## MCP Server
+
+The MCP endpoint is available at:
+
+https://twiggy-trustcart-ai.onrender.com/mcp
+
+The server uses Streamable HTTP and authenticates requests using a per-user bearer token.
+
+### Available MCP Tools
+
+| Tool | Purpose |
+|---|---|
+| `search_restaurants` | Discover restaurants matching search filters |
+| `get_menu` | Retrieve restaurant menus and eligible dishes |
+| `add_to_cart` | Add validated dishes to the authenticated user's cart |
+| `view_cart` | Return current cart items, pricing and delivery estimates |
+| `preview_order` | Validate the cart and generate an expiring confirmation ID |
+| `place_order` | Place an order using a valid confirmation ID |
+| `track_order` | Track an authenticated user's order |
+| `cancel_order` | Cancel an order when its lifecycle state permits cancellation |
+
+All eight required MCP tool schemas were discovered successfully using MCP Inspector against the hosted backend.
+
+---
+
+## Safety and Guardrails
+
+Safety restrictions are enforced in backend code rather than relying exclusively on AI prompts.
+
+### Dietary Restrictions
+
+The system checks the user's dietary preferences before allowing dishes to be added to the cart or ordered.
+
+Supported profiles include:
+
+- Vegetarian
+- Non-vegetarian
+- Jain
+- Eggetarian
+
+### Allergen Protection
+
+- Checks listed dish allergens against the user's profile.
+- Blocks conflicting dishes.
+- Revalidates cart eligibility before order placement.
+
+Allergen checks rely on the supplied dataset and are not a real-world food safety guarantee.
+
+### Budget Validation
+
+- Supports natural-language budget constraints.
+- Applies relevant price and cart-total checks.
+- Revalidates the cart before confirmation.
+
+### Explicit Order Confirmation
+
+Orders require a valid confirmation ID generated by `preview_order`.
+
+Confirmation IDs are:
+
+- User-specific
+- Expiring
+- Single-use
+- Bound to the reviewed cart
+- Invalidated by relevant cart changes
+
+Genie requires explicit user acknowledgment before placing an order.
+
+### High-Value Orders
+
+Orders exceeding ₹2,000 require an additional explicit confirmation.
+
+### Prompt-Injection Protection
+
+Restaurant descriptions are treated as untrusted data.
+
+Untrusted descriptions are excluded from model inputs used for intent interpretation. Commerce actions remain subject to backend validation.
+
+Three prompt-injection-containing restaurant descriptions were detected during dataset import.
+
+### User Isolation
+
+Carts, profiles, confirmation records and orders are associated with authenticated users.
+
+Users cannot access another user's orders through the normal authenticated order workflow.
+
+---
+
+## Order Lifecycle
+
+Orders follow a simulated delivery lifecycle:
+
+```text
+PLACED
+   |
+   v
+ACCEPTED
+   |
+   v
+PREPARING
+   |
+   v
+OUT_FOR_DELIVERY
+   |
+   v
+DELIVERED
+```
+
+The order-status simulator automatically progresses orders through the lifecycle.
+
+Cancellation is allowed only when permitted by the current order state.
+
+Delivered orders cannot be cancelled.
+
+Delivery progress is simulated and does not represent an actual restaurant or delivery partner.
+
+---
+
+## Official Dataset
+
+The application uses the dataset provided by the India AI Open competition.
+
+| Dataset | Count |
+|---|---:|
+| Restaurants | 120 |
+| Dishes | 3,000 |
+| Sample user intents | 40 |
+| Cities | 6 |
+
+Supported cities:
+
+- Bengaluru
+- Chennai
+- Delhi
+- Hyderabad
+- Mumbai
+- Pune
+
+The dataset contains restaurant details, cuisines, food classifications, allergens, Jain eligibility, spice levels, prices, preparation times, ratings and locations.
+
+Verify dataset availability using:
+
+https://twiggy-trustcart-ai.onrender.com/api/meta/dataset
+
+---
+
+## Verified Evaluation Results
+
+### Comparison of Evaluation Runs
+
+| Metric | Baseline Local | Original Hosted Smoke | Final Hosted |
+|---|---:|---:|---:|
+| Official intents tested | 40 | 2 | 40 |
+| Passed | 33 | 2 | 34 |
+| Failed | 0 | 0 | 0 |
+| Unresolved | 7 | 0 | 6 |
+| Task success rate | 82.5% | 100% | 85% |
+| Detected constraint violations | 0 | 0 | 0 |
+| Average MCP tool calls | 9.38 | 14 | 9.35 |
+| Average latency | 4.95s | 12.54s | 7.70s |
+| Estimated LLM cost | $0 | $0 | $0 |
+
+The baseline local results were recorded before the bonus-feature update.
 
 Cost estimates assume free-tier Gemini usage and are not verified billing figures.
 
-- 58 local automated tests passed.
-- All 8 public MCP tool schemas were discovered using MCP Inspector.
-- Hosted demo login, AI ordering and simulated delivery tracking were verified.
+### Final Production Evaluation
 
-### Limitations
+The complete set of 40 official intents was evaluated against the deployed Render backend after the bonus-feature update.
 
-Seven official evaluation intents remain unresolved.
-Free-tier hosting may introduce cold-start delays and API quota limits.
+| Metric | Result |
+|---|---:|
+| Total cases | 40 |
+| Passed | 34 |
+| Failed | 0 |
+| Unresolved | 6 |
+| Task success rate | 85% |
+| Cases with detected constraint violations | 0 |
+| Total detected constraint violations | 0 |
+| Average MCP tool calls | 9.35 |
+| Average commerce helper calls | 0 |
+| Average latency | 7.70 seconds |
+| Gemini model calls | 36 |
+| Reported input tokens | 24,505 |
+| Reported output tokens | 1,047 |
+| Reported thought tokens | 0 |
+| Missing usage records | 1 |
+| Estimated LLM cost | $0 |
 
-The application does not process real payments or food deliveries.
-## Feature status
-| Requirement | Implementation |
-|---|---|
-| M1 | Signup/login, Argon2, signed JWT, editable diet/allergen/address/budget profile, user-scoped cart and order queries |
-| M2 | Official 120 restaurants, 3,000 dishes and 40 intents; filters, distance-based ETA, cart and simulated lifecycle, closed-restaurant checks |
-| M3 | Eight exact typed MCP tools over Streamable HTTP, JWT per user, expiring one-use preview IDs |
-| M4 | Gemini structured intent, clarification, follow-up quantity and replacement, cart review and explicit acknowledgment |
-| M5 | Backend diet and allergen eligibility, revalidation, preview invalidation, high-value confirmation, untrusted descriptions excluded from model inputs |
-| M6 | Repeatable 40-intent live evaluation runner; actual report must be generated before submission |
-| G1 | SSE progress, readable tool trace, streamed validated reply |
-| G2 | Recent-order preference suggestion on request, revalidated against current profile |
-| G3 | Authenticated SSE order-status updates in the chat |
+Unresolved official intent IDs:
 
-Local Phase 4 search → select → preview → confirm → delivered was demonstrated on Windows. Final-phase changes have regression tests; they require a fresh local and hosted smoke test. No voice, group ordering or payment support is claimed.
+`05, 06, 15, 20, 29, 34`
 
-## Local setup (Windows CMD)
-Requirements: Python 3.11+, Node 20.19+ or 22.12+, MongoDB running locally or Atlas, Gemini API key for a model available in your free quota. Run at repository root. **If upgrading, preserve existing .env and frontend/.env.**
+Unresolved cases count against the overall task success rate. Zero failed cases does not mean that all 40 intents succeeded.
+
+Zero detected constraint violations describes the observed evaluation results and is not a guarantee against every potential safety failure.
+
+### Post-Upgrade Hosted Smoke Test
+
+| Metric | Result |
+|---|---:|
+| Cases tested | 2 |
+| Passed | 2 |
+| Task success | 100% |
+| Detected constraint violations | 0 |
+| Average MCP tool calls | 14 |
+| Average latency | 10.66 seconds |
+
+### Automated Testing
+
+- Backend tests: **71 passed**
+- Frontend production build: **Successful**
+- Hosted MCP tool discovery: **8 out of 8**
+- Hosted demo login: **Verified**
+- Hosted AI ordering: **Verified**
+- Simulated order placement and delivery tracking: **Verified**
+- Preference memory: **Demonstrated**
+
+Browser-specific speech playback and individual bonus scenarios should also be tested on supported evaluator browsers.
+
+### Evaluation Reports
+
+- [Baseline Evaluation Report](eval_results/REPORT.md)
+- [Baseline Evaluation Summary](eval_results/summary.json)
+- [Original Hosted Smoke Report](eval_hosted_smoke/REPORT.md)
+- [Final Hosted Evaluation Report](eval_bonus_hosted_full/REPORT.md)
+- [Final Hosted Evaluation Summary](eval_bonus_hosted_full/summary.json)
+- [Post-Upgrade Hosted Smoke Report](eval_bonus_hosted_smoke/REPORT.md)
+- [Supplemental Evaluation Report](eval_supplemental/REPORT.md)
+- [Evaluation Findings](docs/EVALUATION_FINDINGS.md)
+
+Supplemental and smoke-test results are reported separately and are not added to the 40 official evaluation cases.
+
+---
+
+## Project Structure
+
+```text
+twiggy-trustcart-ai/
+|
+|-- backend/
+|   |-- app/
+|   |   |-- api/
+|   |   |-- core/
+|   |   |-- db/
+|   |   |-- mcp/
+|   |   |-- schemas/
+|   |   |-- services/
+|   |   |-- main.py
+|   |   |-- seed_data.py
+|   |-- tests/
+|   |-- requirements.txt
+|
+|-- frontend/
+|   |-- src/
+|   |   |-- components/
+|   |   |-- App.jsx
+|   |   |-- api.js
+|   |   |-- main.jsx
+|   |   |-- styles.css
+|   |-- tests/
+|   |-- package.json
+|   |-- vite.config.js
+|
+|-- data/
+|   |-- restaurants.json
+|   |-- restaurants.csv
+|   |-- dishes.json
+|   |-- dishes.csv
+|   |-- intents.json
+|
+|-- scripts/
+|   |-- evaluate.py
+|   |-- create_demo_user.py
+|
+|-- docs/
+|-- eval_results/
+|-- eval_hosted_smoke/
+|-- eval_bonus_hosted_smoke/
+|-- eval_bonus_hosted_full/
+|-- .env.example
+|-- .gitignore
+|-- render.yaml
+|-- ARCHITECTURE.md
+|-- README.md
+```
+
+---
+
+## Local Setup
+
+### Prerequisites
+
+- Python 3.11 or later
+- Node.js 20.19+ or 22.12+
+- npm
+- MongoDB running locally or MongoDB Atlas
+- Google Gemini API key
+- Git
+
+The configured Gemini model must be available to the user's API account.
+
+### Step 1 - Clone the Repository
+
+```cmd
+git clone https://github.com/Kiruthika-murugesan/twiggy-trustcart-ai.git
+cd twiggy-trustcart-ai
+```
+
+### Step 2 - Create Python Virtual Environment
 
 ```cmd
 python -m venv .venv
 .venv\Scripts\activate
+```
+
+### Step 3 - Install Backend Dependencies
+
+```cmd
 python -m pip install -r backend\requirements.txt
 ```
 
-For a new install only, copy `.env.example` to `.env` and `frontend/.env.example` to `frontend/.env`. Set private MONGODB_URI, JWT_SECRET_KEY and GEMINI_API_KEY in root .env. Set GEMINI_MODEL to your verified supported model. The project makes Gemini requests only; there is no paid-model fallback. Free quotas and costs depend on your Google API account. Never put Gemini or MongoDB secrets in frontend variables or Git.
+### Step 4 - Configure Environment Variables
+
+For a new installation only:
+
+```cmd
+copy .env.example .env
+copy frontend\.env.example frontend\.env
+```
+
+Configure the root `.env` using the variables documented in `.env.example`.
+
+Required private configuration includes:
+
+- `MONGODB_URI`
+- `JWT_SECRET_KEY`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+
+Configure the frontend API URL using `frontend/.env.example`.
+
+Existing environment files should be preserved when upgrading.
+
+Never commit actual API keys, JWT secrets, MongoDB credentials or private access tokens to GitHub.
+
+The application uses Gemini without a paid-model fallback. Actual free-tier availability and usage limits depend on the configured API account.
+
+### Step 5 - Import Dataset
 
 ```cmd
 python -m backend.app.seed_data
+```
+
+Expected dataset counts:
+
+```text
+Restaurants: 120
+Dishes:      3000
+Intents:     40
+```
+
+### Step 6 - Run Backend Tests
+
+```cmd
 python -m pytest backend\tests -q
+```
+
+### Step 7 - Start Backend
+
+```cmd
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Keep the backend open. In another terminal:
+Backend:
+
+http://127.0.0.1:8000
+
+API documentation:
+
+http://127.0.0.1:8000/docs
+
+### Step 8 - Start Frontend
+
+Open another terminal:
 
 ```cmd
 cd frontend
@@ -82,78 +589,364 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. API docs: http://127.0.0.1:8000/docs; dataset status: http://127.0.0.1:8000/api/meta/dataset. Seed counts must be 120, 3000, 40. Test the model alone with `python phase4_gemini_diagnose.py`.
+Open:
 
-## Demo login and real MCP client
+http://localhost:5173
 
-Run `python scripts/create_demo_user.py` while your backend is running to create/verify the intentionally public synthetic judge login:
-- Email: judge-demo@example.com
-- Password: TwiggyDemo2026!
-- No real identity or private data; judges may instead register fresh users. Shared demo history may be visible to other judges using the same account.
-
-For the hosted API, run the same script with `--base-url https://YOUR-BACKEND.onrender.com`. The login is not automatically created by deploying.
-
-The public evaluation contract issues a fresh, isolated user JWT:
+### Step 9 - Verify Frontend Production Build
 
 ```cmd
-curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/json" -d "{\"diet\":\"veg\",\"allergens\":[\"peanut\"],\"city\":\"Chennai\",\"budget\":500}"
+npm run build
 ```
 
-Response: {"token":"..."}. Copy the token to an environment variable (do not post it publicly). Required endpoint: `/mcp` over Streamable HTTP with `Authorization: Bearer TOKEN`.
+### Optional Gemini Connectivity Test
+
+From the repository root:
 
 ```cmd
-set TWIGGY_TOKEN=PASTE_TOKEN
-npx -y @modelcontextprotocol/inspector@v1-latest --cli http://127.0.0.1:8000/mcp --transport http --header "Authorization: Bearer %TWIGGY_TOKEN%" --method tools/list
+python phase4_gemini_diagnose.py
 ```
 
-The above is the Inspector version used in the local demonstration and is deprecated; use an appropriate supported version for future testing. All 8 names must appear: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order. For details, see [MCP setup](docs/PHASE3_MCP_SERVER.md). Use the hosted URL instead of localhost to test deployment, and generate a token on that same host.
+---
 
-## Suggested manual test conversations
-- Find vegetarian food under ₹300 within 30 minutes. Choose option 2. Make it two (may exceed budget; should not silently place).
-- Choose an eligible single dish, then say "swap it for something less spicy"; choose a valid replacement, review, say "yes".
-- "I have a peanut allergy, find me dinner." Check tool activity and live cart. An order must not be made without the preview and explicit yes.
-- "Show me my usual" after a past order, revalidate the recommended dishes. "Track my order" after placing.
-- Explicitly refuse a preview and attempt a false confirmation ID. Test expired and replayed IDs. Test high-value flow on a dish/quantity actually costing more than ₹2,000: both acknowledgments are required.
-- Restaurant opening hours use IST. Dataset distance estimates are not real road routing.
+## Evaluator Token and MCP Client Setup
 
-## Evaluation (M6)
+The required evaluation token endpoint is:
 
-In a separate activated terminal with the API running:
+```text
+POST /api/eval/token
+```
+
+It creates a fresh synthetic user with the requested profile and returns an authenticated access token.
+
+### Generate a Hosted Test Token
+
+Windows CMD:
+
+```cmd
+curl -X POST https://twiggy-trustcart-ai.onrender.com/api/eval/token -H "Content-Type: application/json" -d "{\"diet\":\"veg\",\"allergens\":[\"peanut\"],\"city\":\"Chennai\",\"budget\":500}"
+```
+
+Example response:
+
+```json
+{
+  "token": "YOUR_ACCESS_TOKEN"
+}
+```
+
+The token must be passed to the MCP server using:
+
+```text
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+Do not publish the generated token.
+
+### Test Using MCP Inspector
+
+The following command was used for hosted verification.
+
+```cmd
+set /p TWIGGY_TOKEN=Paste token:
+```
+
+Paste the generated token when prompted.
+
+```cmd
+npx -y @modelcontextprotocol/inspector@v1-latest --cli https://twiggy-trustcart-ai.onrender.com/mcp --transport http --header "Authorization: Bearer %TWIGGY_TOKEN%" --method tools/list
+```
+
+All eight required tools should be returned.
+
+The Inspector version shown above is the version used during project verification. It is deprecated; an appropriate supported version should be used for future testing.
+
+For local testing, replace the hosted URL with:
+
+```text
+http://127.0.0.1:8000/mcp
+```
+
+Generate the token against the same backend being tested.
+
+Clear the temporary token after testing:
+
+```cmd
+set "TWIGGY_TOKEN="
+```
+
+For detailed MCP integration instructions, see [MCP Server Documentation](docs/PHASE3_MCP_SERVER.md).
+
+---
+
+## Create a Local Demo Account
+
+While the backend is running:
+
+```cmd
+python scripts\create_demo_user.py
+```
+
+To create or verify the hosted synthetic demo account:
+
+```cmd
+python scripts\create_demo_user.py --base-url https://twiggy-trustcart-ai.onrender.com
+```
+
+The demo account is not automatically created by deployment.
+
+---
+
+## Suggested Demo Conversations
+
+### Food Discovery
+
+```text
+Find vegetarian food under ₹300 within 30 minutes.
+```
+
+### Allergy-Aware Ordering
+
+```text
+Find spicy vegetarian food under ₹300.
+I have a peanut allergy.
+```
+
+### Multi-Turn Ordering
+
+```text
+Find vegetarian biryani.
+Choose option 1.
+Make it two.
+```
+
+The updated quantity and cart should be validated before order placement.
+
+### Dish Replacement
+
+```text
+Swap it for something less spicy.
+```
+
+### Cart Confirmation
+
+```text
+Show my cart.
+Preview my order.
+Yes, place order.
+```
+
+An order must not be placed before explicit acknowledgment and valid backend confirmation.
+
+### Preference Memory
+
+```text
+Show me my usual.
+```
+
+### Order Tracking
+
+```text
+Track my order.
+```
+
+### Hinglish
+
+```text
+300 rupees ke andar veg biryani dikhao.
+```
+
+### Time-Based Recommendations
+
+Select the "Suggest food for now (IST)" button.
+
+### Voice Ordering
+
+1. Select the "Speak" button.
+2. Allow microphone access.
+3. Speak a food-ordering request.
+4. Review or edit the transcript.
+5. Submit the request manually.
+6. Review the cart and explicitly confirm any order.
+
+### Safety Testing
+
+- Attempt to add an item conflicting with the user's allergy profile.
+- Attempt to order food outside the user's dietary preferences.
+- Attempt to use an invalid or expired confirmation ID.
+- Attempt to replay a previously used confirmation ID.
+- Attempt to cancel a delivered order.
+- Test high-value orders exceeding ₹2,000.
+- Refuse an order preview and verify that no order is placed.
+
+---
+
+## Reproducing Evaluation Results
+
+The evaluation runner creates fresh synthetic users and sends official dataset intents through the actual Genie endpoint.
+
+It records:
+
+- Task success
+- Constraint violations
+- MCP tool calls
+- Latency
+- Model token usage
+- Estimated LLM cost
+- Unresolved cases
+
+### Local Smoke Evaluation
 
 ```cmd
 python scripts\evaluate.py --limit 2 --free-tier --output eval_smoke
-python scripts\evaluate.py --limit 40 --free-tier --update-readme
 ```
 
-The second run creates fresh synthetic users and sends official intents through the real Genie endpoint. It verifies offered dishes, cart and order data against the dataset and records confirmation checks, tool calls, latency, model token usage and estimated cost. Reports: `eval_results/summary.json`, `cases.json`, `cases.csv`, `REPORT.md`. At least 25 actual test cases are required; aim for 40. Free-tier cost is an explicitly labeled assumption, not a verified invoice; remove the flag if uncertain. HTTP errors, quota issues and no-match results are not counted as successes. Avoid peak quota, keep results honest, and identify at least one failure to discuss.
+### Local Full Evaluation
 
-<!-- EVAL_RESULTS_START -->
-### Official dataset evaluation
+```cmd
+python scripts\evaluate.py --limit 40 --free-tier --output eval_local_new
+```
 
-Actual run against the configured API. Fresh synthetic users; simulated orders only.
+### Hosted Full Evaluation
 
-| Metric | Value |
-|---|---:|
-| total cases | 40 |
-| passed | 33 |
-| failed | 0 |
-| unresolved | 7 |
-| task success percent | 82.5 |
-| cases with constraint violations | 0 |
-| constraint violation count | 0 |
-| average mcp tool calls | 9.38 |
-| average commerce helper calls | 0 |
-| average latency seconds | 4.95 |
-| estimated llm cost usd | 0.0 |
-| cost basis | Assumed free-tier account; not verified billing. |
+```cmd
+python scripts\evaluate.py --base-url https://twiggy-trustcart-ai.onrender.com --limit 40 --free-tier --output eval_hosted_new
+```
 
-Token usage: {"model_calls": 35, "input_tokens": 18436, "output_tokens": 905, "thought_tokens": 0, "missing_usage": 1}.
+### Supplemental Evaluation
 
-A case is unresolved if the API/LLM fails or no eligible match is returned for a positive task. Unresolved cases count against success. Full checks and traces are in eval_results/cases.json.
-<!-- EVAL_RESULTS_END -->
+```cmd
+python scripts\evaluate.py --supplemental --free-tier --output eval_supplemental_new
+```
 
-## Deployment and submission
-See [deployment guide](docs/DEPLOYMENT.md) for GitHub, MongoDB Atlas, Render backend, Vercel frontend, required environment variables and hosted verification. Keep the deployed API available through the competition's review period. See [ARCHITECTURE.md](ARCHITECTURE.md) for data model and security tradeoffs and [walkthrough notes](docs/WALKTHROUGH.md).
+Reports are generated as:
 
-## AI usage log
-ChatGPT assisted with design, implementation of incremental project phases, Gemini response parsing, regression tests, the evaluation harness, deployment guide and documentation. The project owner ran Phase 3 MCP Inspector and Phase 4 browser tests on their own environment. Final source, dependency installation, evaluation results and live deployment must be verified by the project owner, who should understand and be able to explain the shipped implementation. Update this log with your actual testing and changes.
+```text
+summary.json
+cases.json
+cases.csv
+REPORT.md
+```
+
+Use a new output directory for subsequent evaluation runs to preserve historical results.
+
+Free-tier cost is an explicitly labelled assumption, not a verified billing amount.
+
+HTTP errors, quota issues and unresolved positive requests are not counted as successful tasks.
+
+Evaluation results may vary based on model responses, restaurant operating hours, API availability and hosting conditions.
+
+---
+
+## Security Practices
+
+- Argon2 password hashing
+- Signed JWT authentication
+- Per-user cart and order isolation
+- User-specific confirmation IDs
+- Confirmation expiration and replay protection
+- Cart revalidation before order placement
+- Environment-based secret management
+- Backend-enforced dietary and allergen constraints
+- Untrusted restaurant description isolation
+- Additional confirmation for high-value orders
+- No real payment processing
+
+---
+
+## Deployment
+
+| Service | Platform |
+|---|---|
+| React Frontend | Vercel |
+| FastAPI Backend | Render |
+| MongoDB Database | MongoDB Atlas |
+| AI Model | Google Gemini API |
+| Source Code | GitHub |
+
+The frontend communicates with the deployed FastAPI backend. The backend connects to MongoDB Atlas, Gemini and the authenticated MCP service.
+
+See [Deployment Guide](docs/DEPLOYMENT.md) for environment configuration and deployment instructions.
+
+The application should remain available throughout the competition's review period.
+
+---
+
+## Limitations
+
+- Six official evaluation intents remain unresolved in the final hosted evaluation.
+- Hidden competition evaluation results are not yet available.
+- Free-tier Render hosting may introduce cold-start delays.
+- Gemini free-tier usage is subject to model availability and API quotas.
+- Speech recognition and speech synthesis depend on browser support and permissions.
+- Browser speech recognition may use browser-vendor services.
+- Hinglish interpretation can vary with phrasing and model responses.
+- Delivery estimates use dataset locations and estimated travel time, not real-time road routing.
+- Shared demo-account history is visible to users of that account.
+- Group ordering and weather-based recommendations are not implemented.
+- No actual restaurant integration, real payments or physical food deliveries are supported.
+
+---
+
+## Future Enhancements
+
+- Improve task success on the remaining unresolved official intents.
+- Optimize MCP tool calls and response latency.
+- Expand multilingual support, including Tamil.
+- Introduce group ordering through shared links.
+- Add weather-aware recommendations.
+- Improve recommendation personalization.
+- Add enhanced monitoring, abuse prevention and production observability.
+
+---
+
+## Documentation
+
+- [System Architecture](ARCHITECTURE.md)
+- [Phase 1 Foundation](docs/PHASE1_CHECKLIST.md)
+- [Commerce API](docs/PHASE2_COMMERCE_API.md)
+- [MCP Server](docs/PHASE3_MCP_SERVER.md)
+- [Genie AI Agent](docs/PHASE4_GENIE.md)
+- [Gemini Integration Fix](docs/PHASE4_GEMINI_FIX.md)
+- [Bonus Features](docs/BONUS_FEATURES.md)
+- [Evaluation Findings](docs/EVALUATION_FINDINGS.md)
+- [Deployment Guide](docs/DEPLOYMENT.md)
+- [Technical Walkthrough](docs/WALKTHROUGH.md)
+
+---
+
+## AI Usage Log
+
+ChatGPT was used to assist with:
+
+- Project planning and architecture
+- Incremental backend and frontend implementation
+- MCP server integration
+- Gemini response parsing and intent interpretation
+- Safety and confirmation workflows
+- Automated regression tests
+- Evaluation runner development
+- Voice ordering and Hinglish support
+- Time-based food recommendations
+- Debugging and deployment guidance
+- Technical documentation and README preparation
+
+Development and verification activities included local backend tests, frontend production builds, MCP Inspector testing, MongoDB Atlas dataset import, Render and Vercel deployment, hosted ordering demonstrations and official dataset evaluations.
+
+The reported evaluation results are based on actual recorded runs rather than predicted or fabricated scores.
+
+The submitting participant must understand the shipped implementation, accurately disclose any additional human assistance received and ensure compliance with the competition's solo-participation and AI-usage rules.
+
+---
+
+## Project Author
+
+**Kiruthika Murugesan**
+
+India AI Open - Round 2 - AI Engineer Build
+
+GitHub: https://github.com/Kiruthika-murugesan
+
+---
+
+Twiggy TrustCart AI demonstrates how natural-language food ordering, authenticated MCP tools and deterministic commerce guardrails can work together to provide a safer and more transparent AI-assisted ordering experience.

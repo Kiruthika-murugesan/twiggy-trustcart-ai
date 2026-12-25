@@ -1,0 +1,22 @@
+{
+  "evaluation_suite": "official_full",
+  "total_cases": 40,
+  "passed": 34,
+  "failed": 0,
+  "unresolved": 6,
+  "task_success_percent": 85.0,
+  "cases_with_constraint_violations": 0,
+  "constraint_violation_count": 0,
+  "average_mcp_tool_calls": 9.35,
+  "average_commerce_helper_calls": 0,
+  "average_latency_seconds": 7.7,
+  "gemini_usage": {
+    "model_calls": 36,
+    "input_tokens": 24505,
+    "output_tokens": 1047,
+    "thought_tokens": 0,
+    "missing_usage": 1
+  },
+  "estimated_llm_cost_usd": 0.0,
+  "cost_basis": "Assumed free-tier account; not verified billing."
+}
