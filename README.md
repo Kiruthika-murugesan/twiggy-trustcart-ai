@@ -2,7 +2,46 @@
 India AI Open · Round 2 · AI Engineer Build
 
 A safety-first simulated food-ordering assistant. React + Vite frontend, FastAPI + MongoDB commerce backend, official authenticated MCP SDK, and Gemini intent interpretation. All orders are simulated; no payment or real deliveries.
+## Live Deployment
 
+- Frontend: https://twiggy-trustcart-ai.vercel.app
+- Backend: https://twiggy-trustcart-ai.onrender.com
+- API Documentation: https://twiggy-trustcart-ai.onrender.com/docs
+- MCP Endpoint: https://twiggy-trustcart-ai.onrender.com/mcp
+- Health Check: https://twiggy-trustcart-ai.onrender.com/api/health
+
+### Evaluator Demo Account
+
+- Email: judge-demo@example.com
+- Password: TwiggyDemo2026!
+
+This is a synthetic demo account. All orders are simulated.
+
+### Verified Test Results
+
+| Metric | Local Evaluation | Hosted Smoke Test |
+|---|---|---|
+| Total intents | 40 | 2 |
+| Passed | 33 | 2 |
+| Unresolved | 7 | 0 |
+| Task success | 82.5% | 100% |
+| Detected constraint violations | 0 | 0 |
+| Average MCP calls | 9.38 | 14 |
+| Average latency | 4.95s | 12.54s |
+| Estimated LLM cost | $0 | $0 |
+
+Cost estimates assume free-tier Gemini usage and are not verified billing figures.
+
+- 58 local automated tests passed.
+- All 8 public MCP tool schemas were discovered using MCP Inspector.
+- Hosted demo login, AI ordering and simulated delivery tracking were verified.
+
+### Limitations
+
+Seven official evaluation intents remain unresolved.
+Free-tier hosting may introduce cold-start delays and API quota limits.
+
+The application does not process real payments or food deliveries.
 ## Feature status
 | Requirement | Implementation |
 |---|---|
