@@ -6,7 +6,9 @@ Twiggy TrustCart AI is a safety-first, AI-powered food-ordering assistant that e
 
 The application integrates a React frontend, FastAPI commerce backend, MongoDB database, authenticated Model Context Protocol (MCP) server and Google Gemini AI.
 
-All orders are simulated. No real payments or food deliveries are processed.
+The latest upgrade includes an optional demo wallet, a colorful food-ordering interface, customer ratings and feedback, reorder and receipt features, mobile registration, and opt-in background Web Push notifications.
+
+All orders and wallet transactions are simulated. No real payments or food deliveries are processed.
 
 ---
 
@@ -30,7 +32,9 @@ Use the following synthetic demo account to explore the deployed application:
 - Email: `judge-demo@example.com`
 - Password: `TwiggyDemo2026!`
 
-Evaluators can also register a fresh account with their own dietary preferences, allergies and budget.
+Evaluators can also register a fresh account with their own dietary preferences, allergies and budget. The web signup form requires an Indian mobile number; authentication remains email/password based.
+
+Use a separate synthetic account to test wallet top-ups, ratings and personal device notifications. Do not enable push on the shared demo account or change its balance/profile unless intentionally modifying the demo experience.
 
 This is an intentionally public, synthetic demo account. It contains no real payment information or private identity data. Shared order history may be visible to other users of this demo account.
 
@@ -42,15 +46,20 @@ This is an intentionally public, synthetic demo account. It contains no real pay
 - 3,000 dishes from the official dataset
 - 40 official evaluation intents
 - 8 authenticated MCP tools
-- 71 passing automated backend tests
-- 85% task success in the final hosted evaluation
-- Zero detected constraint violations in the final evaluation
+- 139 passing automated backend tests in the final upgrade development environment, including 26 Web Push tests
+- 85% task success (34/40) in the last recorded full hosted evaluation, run before the wallet/customer/Web Push upgrade
+- Zero detected constraint violations in that recorded evaluation
 - Voice-enabled food ordering
 - Hinglish food ordering
 - Time-based food recommendations
 - Preference memory from previous orders
 - Streaming AI chat with visible tool activity
 - Live cart and simulated delivery tracking
+- User-entered simulated wallet balance, top-ups, insufficient-balance protection and eligible cancellation credit restoration
+- Mobile registration and optional SMS consent
+- Customer ratings for delivered dishes, private feedback, safe reorder and downloadable receipts
+- Free opt-in background Web Push for order lifecycle events
+- Colorful, responsive food discovery with locally bundled food images
 
 ---
 
@@ -69,6 +78,9 @@ This is an intentionally public, synthetic demo account. It contains no real pay
 | Streaming | Server-Sent Events (SSE) |
 | Voice Input | Browser Speech Recognition API |
 | Voice Output | Browser Speech Synthesis API |
+| Mobile Notifications | Web Push API, VAPID, pywebpush, service worker |
+| Optional SMS | Twilio adapter (disabled by default) |
+| Installable Web App | Web App Manifest and Home Screen icons |
 | Testing | Pytest, MCP Inspector, custom evaluation runner |
 | Frontend Deployment | Vercel |
 | Backend Deployment | Render |
@@ -80,27 +92,37 @@ This is an intentionally public, synthetic demo account. It contains no real pay
 
 ```mermaid
 flowchart TD
-    U[User] --> F[React and Vite Frontend]
-    F --> A[FastAPI Backend]
-    A --> AUTH[Authentication and User Profile]
-    A --> G[Genie AI Agent]
+    U[User on desktop or mobile] --> F[React and Vite frontend on Vercel]
+    F --> A[FastAPI backend on Render]
+    A --> AUTH[Authentication and user profile]
+    A --> G[Genie AI agent]
     G --> L[Google Gemini API]
-    G --> MCP[Authenticated MCP Client]
-    EXT[External MCP-capable Assistant] --> S[MCP Server]
+    G --> MCP[Authenticated MCP client]
+    EXT[External MCP-capable assistant] --> S[MCP server]
     MCP --> S
-    S --> C[Commerce Services]
-    C --> SAFETY[Backend Safety Guardrails]
-    AUTH --> DB[(MongoDB Atlas)]
-    SAFETY --> DB
-    C --> SIM[Order Status Simulator]
-    SIM --> DB
+    S --> C[Shared commerce services]
+    A --> C
+    C --> SAFETY[Diet, allergen, budget and confirmation guardrails]
+    SAFETY --> W[Optional demo wallet balance validation]
+    W --> DB[(MongoDB Atlas)]
+    AUTH --> DB
+    A --> R[Ratings, reorder and order history]
+    R --> DB
+    SIM[Order status simulator] --> DB
     A --> SSE[Server-Sent Events]
     SSE --> F
+    F --> SUB[Authorized device push subscription]
+    SUB --> A
+    A --> DB
+    DB --> P[Background Web Push worker]
+    P --> PS[Browser push service]
+    PS --> SW[Service worker]
+    SW --> N[Mobile OS notification]
 ```
 
 The AI model interprets the user's intent. The commerce backend independently validates dietary restrictions, allergens, budget constraints, cart state and order confirmation before performing sensitive actions.
 
-Both Genie and external MCP clients use the same commerce tools.
+Both Genie and external MCP clients use the same commerce tools. The optional wallet is validated by those shared commerce services, without adding or renaming MCP tools. Order state and wallet accounting are stored in MongoDB. The independent notification worker reads the durable order timeline; provider delays or notification failures do not block checkout or the simulator.
 
 For a detailed architecture explanation, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -110,11 +132,11 @@ For a detailed architecture explanation, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Requirement | Implementation | Status |
 |---|---|---|
-| M1 - Authentication and Profile | Signup, login, Argon2 password hashing, signed JWT, editable diet, allergens, address and budget, user-scoped carts and orders | Implemented |
+| M1 - Authentication and Profile | Signup, login, Argon2 password hashing, signed JWT, editable diet, allergens, address, mobile number, consent and budget, user-scoped carts and orders | Implemented |
 | M2 - Commerce API | Restaurant discovery, menus, price and dietary filters, distance-based ETA, cart operations, closed-restaurant validation and simulated order lifecycle | Implemented |
 | M3 - MCP Server | Eight typed tools, Streamable HTTP transport, per-user authentication and expiring one-use confirmation IDs | Verified using MCP Inspector |
 | M4 - Genie Agent | Gemini-based intent interpretation, clarification, multi-turn quantity and dish replacement, cart review and explicit confirmation | Implemented |
-| M5 - Guardrails | Backend diet and allergen validation, budget checks, confirmation invalidation, high-value confirmation and prompt-injection protection | Implemented and tested |
+| M5 - Guardrails | Backend diet and allergen validation, budget checks, confirmation invalidation, high-value confirmation and prompt-injection protection and opt-in wallet balance validation | Implemented and tested |
 | M6 - Evaluation | Reproducible evaluation runner covering all 40 official sample intents | Completed |
 
 Implementation status does not imply that every hidden evaluation case will pass.
@@ -197,6 +219,84 @@ For details, see [Bonus Features](docs/BONUS_FEATURES.md).
 
 ---
 
+## Customer Experience and UI Enhancements
+
+### Colorful Food-Ordering Interface
+
+- Responsive food discovery, restaurant and menu cards, cuisine filtering, and locally bundled WebP food images.
+- Food thumbnails in cart, Genie recommendations and order history.
+- Clear budget, dietary, allergy and confirmation cues.
+- Visible live cart, tool-call trace, order timeline, notification panel and feedback controls.
+
+Food imagery is illustrative; it does not represent an actual restaurant's meal.
+
+See [UI Upgrade](docs/UI_UPGRADE.md).
+
+### Demo Wallet
+
+The optional wallet is separate from the profile's default food budget. It is disabled until a user explicitly enters or tops up a simulated amount.
+
+- Set an initial balance and add simulated credits.
+- Use the **Find food within balance** action for budget-aware discovery.
+- Show the final order amount, remaining balance and any shortfall before checkout.
+- Reject order preview and placement if the enabled wallet has insufficient funds.
+- Deduct simulated spending only for a successfully placed order; restore eligible cancelled amounts through the order ledger.
+- Retain explicit confirmation, diet and allergen checks, and additional confirmation above ₹2,000.
+
+For example, a ₹500 wallet cannot place a ₹650 order; the user can reduce the cart or explicitly add demo credits. A successfully placed ₹350 order leaves ₹150. Previously placed orders are not charged retroactively. Top-ups invalidate existing previews.
+
+Credits are stored on the user. The available balance is calculated from credits minus the totals of wallet-charged, non-cancelled orders. The existing per-user mutation lock serializes wallet and checkout changes under a single backend worker; this is not a production payment ledger.
+
+See [Demo Wallet](docs/DEMO_WALLET.md).
+
+### Mobile Registration and Notification History
+
+- The web signup form asks for an Indian mobile number. Common ten-digit and +91 formats are normalized.
+- SMS consent is optional and editable. The number is not OTP-verified; authentication is by email and password.
+- Recent order activity includes placed, accepted, preparing, out for delivery, delivered and allowed cancellation events.
+- The backend preserves compatibility with existing profiles and the original evaluator-token contract.
+
+### Free Background Web Push Notifications
+
+- Device-level opt-in with **Enable mobile push**, **Send test notification** and **Disable push** controls.
+- On supported, permitted devices, order lifecycle events can appear in the operating system notification panel even when the website is closed.
+- The browser receives encrypted messages through the Web Push API, VAPID and a service worker. Tapping a notification opens order history.
+- The backend stores a subscription for the authenticated user's device, checks trusted HTTPS push endpoints, claims each order/status/device attempt once and removes expired subscriptions.
+- The private VAPID signing key stays in the backend environment. Public evaluation users cannot enable push. Rate limits help control traffic.
+- Closing the page keeps the subscription active; signing out attempts to disable push for that browser.
+- In-app notifications are always the fallback. Web Push requires no paid SMS API, but availability and delivery depend on browser permissions, hosting and network conditions.
+
+Real SMS is a separate optional Twilio integration, disabled by default. SMS delivery is not implied by mobile registration or free Web Push. Only operator-authorized, consented recipients may be used if SMS is explicitly configured.
+
+See [Web Push setup](docs/WEB_PUSH.md) and [Customer Experience](docs/CUSTOMER_EXPERIENCE.md).
+
+### Ratings, Reorder and Receipts
+
+- A signed-in customer can rate a dish from their delivered simulated order on a 1-to-5 scale, with optional private feedback.
+- Duplicate ratings, ratings for unpurchased dishes, and ratings on orders that have not been delivered are blocked.
+- Anonymous customer rating aggregates are displayed separately from the dataset ratings.
+- **Order again** reconstructs a cart from an eligible delivered order after rechecking current prices, availability, location and safety constraints. It does not place an order automatically.
+- Download a simulated text receipt containing order items, prices, total and order ID. Receipts are not invoices or proof of payment.
+
+### Additional REST Endpoints
+
+These authenticated REST endpoints supplement the original MCP contract; the eight public MCP tool names and schemas remain unchanged.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/wallet` | Read own demo-wallet balance |
+| POST | `/api/wallet/top-up` | Add positive simulated credits |
+| POST | `/api/orders/{order_id}/ratings` | Rate a purchased dish after delivery |
+| GET | `/api/orders/customer-ratings?restaurant_id=R001` | Read anonymous rating aggregates |
+| POST | `/api/orders/{order_id}/reorder` | Rebuild an eligible cart without placing an order |
+| GET | `/api/push/config` | Read push availability and public key |
+| POST | `/api/push/subscribe` | Register own browser subscription |
+| POST | `/api/push/status` | Check own subscription |
+| POST | `/api/push/unsubscribe` | Remove own device subscription |
+| POST | `/api/push/test` | Submit a rate-limited test notification |
+
+---
+
 ## MCP Server
 
 The MCP endpoint is available at:
@@ -250,6 +350,7 @@ Allergen checks rely on the supplied dataset and are not a real-world food safet
 - Supports natural-language budget constraints.
 - Applies relevant price and cart-total checks.
 - Revalidates the cart before confirmation.
+- If the optional demo wallet is enabled, preview and placement also enforce available wallet balance.
 
 ### Explicit Order Confirmation
 
@@ -347,7 +448,7 @@ https://twiggy-trustcart-ai.onrender.com/api/meta/dataset
 
 ### Comparison of Evaluation Runs
 
-| Metric | Baseline Local | Original Hosted Smoke | Final Hosted |
+| Metric | Baseline Local | Original Hosted Smoke | Last recorded full hosted (bonus upgrade) |
 |---|---:|---:|---:|
 | Official intents tested | 40 | 2 | 40 |
 | Passed | 33 | 2 | 34 |
@@ -363,9 +464,9 @@ The baseline local results were recorded before the bonus-feature update.
 
 Cost estimates assume free-tier Gemini usage and are not verified billing figures.
 
-### Final Production Evaluation
+### Last Recorded Full Hosted Evaluation — Bonus Upgrade
 
-The complete set of 40 official intents was evaluated against the deployed Render backend after the bonus-feature update.
+The complete set of 40 official intents was evaluated against the deployed Render backend after the bonus-feature update, before the subsequent wallet/customer experience and Web Push upgrades. The latest feature commit was pushed as `6a63e12`. A fresh 40-intent run against that feature version has not yet been recorded in this README; see the reproduction instructions below. The existing full report is retained as an honest historical measurement.
 
 | Metric | Result |
 |---|---:|
@@ -394,7 +495,7 @@ Unresolved cases count against the overall task success rate. Zero failed cases 
 
 Zero detected constraint violations describes the observed evaluation results and is not a guarantee against every potential safety failure.
 
-### Post-Upgrade Hosted Smoke Test
+### Post-Bonus-Upgrade Hosted Smoke Test
 
 | Metric | Result |
 |---|---:|
@@ -407,24 +508,27 @@ Zero detected constraint violations describes the observed evaluation results an
 
 ### Automated Testing
 
-- Backend tests: **71 passed**
-- Frontend production build: **Successful**
-- Hosted MCP tool discovery: **8 out of 8**
-- Hosted demo login: **Verified**
-- Hosted AI ordering: **Verified**
-- Simulated order placement and delivery tracking: **Verified**
-- Preference memory: **Demonstrated**
+| Verification | Recorded result |
+|---|---|
+| Backend suite before wallet/customer upgrades | 71 passed |
+| Final upgrade backend regression suite (development environment) | **139 passed**, including 26 Web Push tests |
+| Final upgrade frontend production build (development environment) | Successful |
+| Mocked frontend smoke tests | Wallet, customer experience, Web Push, food UI and bonus controls passed |
+| Hosted MCP tool discovery (recorded earlier) | 8 out of 8 |
+| Hosted demo login, AI ordering and simulated delivery (recorded earlier) | Verified |
+| Preference memory (recorded earlier) | Demonstrated |
+| New customer/wallet/Web Push features | Project tester reported working on the updated app |
 
-Browser-specific speech playback and individual bonus scenarios should also be tested on supported evaluator browsers.
+The final upgrade's automated Web Push tests used actual signing/encryption code with intercepted provider HTTP calls, not live handset delivery. A fresh hosted full evaluation and browser-specific checks should be run before submission. A provider accepting a push request does not guarantee that a phone displays it.
 
 ### Evaluation Reports
 
 - [Baseline Evaluation Report](eval_results/REPORT.md)
 - [Baseline Evaluation Summary](eval_results/summary.json)
 - [Original Hosted Smoke Report](eval_hosted_smoke/REPORT.md)
-- [Final Hosted Evaluation Report](eval_bonus_hosted_full/REPORT.md)
-- [Final Hosted Evaluation Summary](eval_bonus_hosted_full/summary.json)
-- [Post-Upgrade Hosted Smoke Report](eval_bonus_hosted_smoke/REPORT.md)
+- [Recorded Full Hosted Evaluation Report](eval_bonus_hosted_full/REPORT.md)
+- [Recorded Full Hosted Evaluation Summary](eval_bonus_hosted_full/summary.json)
+- [Post-Bonus-Upgrade Hosted Smoke Report](eval_bonus_hosted_smoke/REPORT.md)
 - [Supplemental Evaluation Report](eval_supplemental/REPORT.md)
 - [Evaluation Findings](docs/EVALUATION_FINDINGS.md)
 
@@ -457,6 +561,11 @@ twiggy-trustcart-ai/
 |   |   |-- api.js
 |   |   |-- main.jsx
 |   |   |-- styles.css
+|   |-- public/
+|   |   |-- food/
+|   |   |-- icons/
+|   |   |-- manifest.webmanifest
+|   |   |-- order-notifications-sw.js
 |   |-- tests/
 |   |-- package.json
 |   |-- vite.config.js
@@ -471,6 +580,7 @@ twiggy-trustcart-ai/
 |-- scripts/
 |   |-- evaluate.py
 |   |-- create_demo_user.py
+|   |-- configure_web_push.py
 |
 |-- docs/
 |-- eval_results/
@@ -537,11 +647,19 @@ Required private configuration includes:
 - `GEMINI_API_KEY`
 - `GEMINI_MODEL`
 
-Configure the frontend API URL using `frontend/.env.example`.
+Configure the frontend API URL using `frontend/.env.example` (local development: `VITE_API_BASE_URL=http://localhost:8000`).
+
+**Optional Web Push configuration:** after installing the backend dependencies and creating the root environment file, run:
+
+```cmd
+python scripts\configure_web_push.py
+```
+
+The script configures `WEB_PUSH_ENABLED`, a persistent private VAPID key, `WEB_PUSH_SUBJECT` and a default daily cap. Existing keys are preserved. Keep `SMS_ENABLED=false` for free push-only operation. Web Push is disabled by default unless configured; the app can still be used with in-app notifications. See [Web Push](docs/WEB_PUSH.md) for the required Render environment settings.
 
 Existing environment files should be preserved when upgrading.
 
-Never commit actual API keys, JWT secrets, MongoDB credentials or private access tokens to GitHub.
+Never commit actual API keys, JWT secrets, MongoDB credentials, private access tokens, SMS credentials or private VAPID keys to GitHub.
 
 The application uses Gemini without a paid-model fallback. Actual free-tier availability and usage limits depend on the configured API account.
 
@@ -769,6 +887,24 @@ Select the "Suggest food for now (IST)" button.
 5. Submit the request manually.
 6. Review the cart and explicitly confirm any order.
 
+### Demo Wallet and Customer Experience
+
+1. Register or log in with a separate synthetic account.
+2. Open the demo wallet, enter ₹500 and set the balance.
+3. Try a cart above that amount and confirm that preview and placement are blocked.
+4. Reduce the total or explicitly top up; preview and confirm the eligible order.
+5. Verify remaining balance and the simulated order timeline.
+6. After delivery, rate a purchased dish, download a receipt and use **Order again** with an empty cart. A new explicit confirmation is still required.
+
+### Background Mobile Notifications
+
+1. On a supported phone, open the deployed frontend over HTTPS. Android Chrome is a suitable test browser; on iOS/iPadOS 16.4+, first add the website to the Home Screen and open it there.
+2. Sign in with a separate account, open Notifications, select **Enable mobile push** and grant permission.
+3. Select **Send test notification** and inspect the device notification panel.
+4. Place a simulated order, then close the page without signing out or force-stopping the browser. Check whether order stage messages appear on the handset.
+5. If push delivery fails, use the in-app history and check device permissions, network, backend configuration and provider availability.
+6. Disable push after testing if notifications are no longer wanted.
+
 ### Safety Testing
 
 - Attempt to add an item conflicting with the user's allergy profile.
@@ -778,6 +914,8 @@ Select the "Suggest food for now (IST)" button.
 - Attempt to cancel a delivered order.
 - Test high-value orders exceeding ₹2,000.
 - Refuse an order preview and verify that no order is placed.
+- Verify insufficient demo-wallet funds block checkout and a wallet top-up requires a fresh review.
+- Verify ratings are restricted to delivered, purchased dishes and private device subscriptions are user-scoped.
 
 ---
 
@@ -810,7 +948,7 @@ python scripts\evaluate.py --limit 40 --free-tier --output eval_local_new
 ### Hosted Full Evaluation
 
 ```cmd
-python scripts\evaluate.py --base-url https://twiggy-trustcart-ai.onrender.com --limit 40 --free-tier --output eval_hosted_new
+python scripts\evaluate.py --base-url https://twiggy-trustcart-ai.onrender.com --limit 40 --free-tier --output eval_final_hosted
 ```
 
 ### Supplemental Evaluation
@@ -828,7 +966,7 @@ cases.csv
 REPORT.md
 ```
 
-Use a new output directory for subsequent evaluation runs to preserve historical results.
+Use a new output directory for subsequent evaluation runs to preserve historical results. For the latest feature version, record the actual `eval_final_hosted/summary.json` and `REPORT.md` after completing the run. Do not overwrite the previous 85% score as though it were a new measurement. Only add hyperlinks to final-run reports once those files exist and are committed.
 
 Free-tier cost is an explicitly labelled assumption, not a verified billing amount.
 
@@ -850,6 +988,11 @@ Evaluation results may vary based on model responses, restaurant operating hours
 - Backend-enforced dietary and allergen constraints
 - Untrusted restaurant description isolation
 - Additional confirmation for high-value orders
+- Server-side wallet checks and per-user mutation locking under a single API worker
+- Delivered-only rating eligibility and owner-scoped reorder
+- Device-level Web Push opt-in and owner-scoped subscriptions
+- HTTPS push-service allowlist, disabled redirects, validated keys, daily caps and durable attempt deduplication
+- Server-side private VAPID and optional SMS credentials; no private key exposed through frontend variables
 - No real payment processing
 
 ---
@@ -864,7 +1007,23 @@ Evaluation results may vary based on model responses, restaurant operating hours
 | AI Model | Google Gemini API |
 | Source Code | GitHub |
 
-The frontend communicates with the deployed FastAPI backend. The backend connects to MongoDB Atlas, Gemini and the authenticated MCP service.
+The frontend communicates with the deployed FastAPI backend. The backend connects to MongoDB Atlas, Gemini and the authenticated MCP service. Use one API worker for the existing mutation lock and in-memory state assumptions.
+
+### Deployment configuration for the latest features
+
+Preserve the existing MongoDB, JWT, Gemini, CORS and MCP settings. Render uses the repository root, build command `pip install -r backend/requirements.txt`, and start command `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`. Vercel uses the `frontend` directory with the Vite build and `VITE_API_BASE_URL=https://twiggy-trustcart-ai.onrender.com`.
+
+The Web Push worker is optional. To activate it, generate the signing key locally with the setup script, then configure Render:
+
+| Render environment key | Value |
+|---|---|
+| WEB_PUSH_ENABLED | true |
+| WEB_PUSH_PRIVATE_KEY | Copy the private value generated in the local root .env (never commit it) |
+| WEB_PUSH_SUBJECT | https://twiggy-trustcart-ai.vercel.app |
+| WEB_PUSH_DAILY_LIMIT | 300 (optional, default) |
+| SMS_ENABLED | false for free push-only operation |
+
+Do not copy backend secrets into Vercel environment variables. Deploy both frontend and backend from the same source revision. Check the backend health endpoint, logs for the order simulator and Web Push worker, and production UI in an unauthenticated/incognito window. Test actual handset delivery separately.
 
 See [Deployment Guide](docs/DEPLOYMENT.md) for environment configuration and deployment instructions.
 
@@ -874,7 +1033,7 @@ The application should remain available throughout the competition's review peri
 
 ## Limitations
 
-- Six official evaluation intents remain unresolved in the final hosted evaluation.
+- Six official intents remained unresolved in the last recorded full hosted evaluation (85%); a full rerun after the latest feature upgrade is not yet recorded.
 - Hidden competition evaluation results are not yet available.
 - Free-tier Render hosting may introduce cold-start delays.
 - Gemini free-tier usage is subject to model availability and API quotas.
@@ -883,6 +1042,10 @@ The application should remain available throughout the competition's review peri
 - Hinglish interpretation can vary with phrasing and model responses.
 - Delivery estimates use dataset locations and estimated travel time, not real-time road routing.
 - Shared demo-account history is visible to users of that account.
+- Demo wallet credits, orders and receipts are simulated and are not a production financial ledger.
+- Mobile numbers are not OTP-verified; optional SMS is not enabled by default and may require a supported provider, approved recipients and paid service.
+- Web Push is best effort: browser/OS support, permission, network, host availability and provider limits determine delivery. Ambiguous failures are not automatically retried. A submitted push is not a delivery receipt.
+- Single-worker operation is assumed for in-memory locks and session state; production multi-worker deployment needs further engineering.
 - Group ordering and weather-based recommendations are not implemented.
 - No actual restaurant integration, real payments or physical food deliveries are supported.
 
@@ -897,6 +1060,8 @@ The application should remain available throughout the competition's review peri
 - Add weather-aware recommendations.
 - Improve recommendation personalization.
 - Add enhanced monitoring, abuse prevention and production observability.
+- Improve push subscription lifecycle management and delivery observability.
+- Design a durable, multi-worker-safe ledger and secure payment integration if moving beyond simulation.
 
 ---
 
@@ -909,6 +1074,10 @@ The application should remain available throughout the competition's review peri
 - [Genie AI Agent](docs/PHASE4_GENIE.md)
 - [Gemini Integration Fix](docs/PHASE4_GEMINI_FIX.md)
 - [Bonus Features](docs/BONUS_FEATURES.md)
+- [UI Upgrade](docs/UI_UPGRADE.md)
+- [Demo Wallet](docs/DEMO_WALLET.md)
+- [Customer Experience](docs/CUSTOMER_EXPERIENCE.md)
+- [Web Push Configuration](docs/WEB_PUSH.md)
 - [Evaluation Findings](docs/EVALUATION_FINDINGS.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
 - [Technical Walkthrough](docs/WALKTHROUGH.md)
@@ -928,12 +1097,15 @@ ChatGPT was used to assist with:
 - Evaluation runner development
 - Voice ordering and Hinglish support
 - Time-based food recommendations
+- Colorful frontend and illustrative food imagery
+- Demo wallet, mobile registration, order ratings, reorder and receipt implementation
+- Background Web Push implementation, encrypted request testing and deployment setup
 - Debugging and deployment guidance
 - Technical documentation and README preparation
 
 Development and verification activities included local backend tests, frontend production builds, MCP Inspector testing, MongoDB Atlas dataset import, Render and Vercel deployment, hosted ordering demonstrations and official dataset evaluations.
 
-The reported evaluation results are based on actual recorded runs rather than predicted or fabricated scores.
+The reported evaluation results are based on actual recorded runs rather than predicted or fabricated scores. Automated development tests, historical hosted evaluation runs and manually reported live checks are distinguished throughout this document. AI-assisted implementation and testing are disclosed; the submitting participant is responsible for understanding the source, independently reviewing and verifying it, and accurately reporting contributions.
 
 The submitting participant must understand the shipped implementation, accurately disclose any additional human assistance received and ensure compliance with the competition's solo-participation and AI-usage rules.
 
