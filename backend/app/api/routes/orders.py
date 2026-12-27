@@ -4,7 +4,8 @@ from pymongo.errors import PyMongoError
 from backend.app.api.deps import get_current_user
 from backend.app.db.mongodb import db
 from backend.app.schemas.commerce import PlaceOrderRequest
-from backend.app.services.commerce import place_order as create_order_from_confirmation, preview_order, serialize_order
+from backend.app.services.commerce import place_order as create_order_from_confirmation, preview_order, serialize_order, cancel_owned_order, reorder_previous
+from backend.app.services.feedback import DishRatingInput, rate_dish, customer_ratings
 
 router = APIRouter(prefix="/orders", tags=["Orders and tracking"])
 
@@ -22,7 +23,22 @@ def create_order(payload: PlaceOrderRequest, user: dict = Depends(get_current_us
 @router.get("")
 def list_orders(limit: int = Query(default=20, ge=1, le=100), user: dict = Depends(get_current_user)):
     orders = list(db.orders.find({"user_id": user["user_id"]}, {"_id": 0}).sort("created_at", -1).limit(limit))
-    return {"count": len(orders), "orders": orders}
+    return {"count": len(orders), "orders": [serialize_order(order) for order in orders]}
+
+
+@router.get("/customer-ratings")
+def list_customer_ratings(restaurant_id: str = Query(min_length=2, max_length=40), user: dict = Depends(get_current_user)):
+    return customer_ratings(restaurant_id)
+
+
+@router.post("/{order_id}/ratings", status_code=201)
+def save_dish_rating(order_id: str, payload: DishRatingInput, user: dict = Depends(get_current_user)):
+    return rate_dish(user, order_id, payload)
+
+
+@router.post("/{order_id}/reorder")
+def reorder(order_id: str, user: dict = Depends(get_current_user)):
+    return reorder_previous(user, order_id)
 
 
 @router.get("/{order_id}")
@@ -30,7 +46,7 @@ def get_order(order_id: str, user: dict = Depends(get_current_user)):
     order = db.orders.find_one({"order_id": order_id, "user_id": user["user_id"]}, {"_id": 0})
     if order is None:
         raise HTTPException(status_code=404, detail="Order not found.")
-    return order
+    return serialize_order(order)
 
 
 @router.get("/{order_id}/track")
@@ -47,21 +63,7 @@ def track_order(order_id: str, user: dict = Depends(get_current_user)):
 
 @router.post("/{order_id}/cancel")
 def cancel_order(order_id: str, user: dict = Depends(get_current_user)):
-    order = db.orders.find_one({"order_id": order_id, "user_id": user["user_id"]})
-    if order is None:
-        raise HTTPException(status_code=404, detail="Order not found.")
-    if order["status"] not in {"PLACED", "ACCEPTED"}:
-        raise HTTPException(status_code=409, detail=f"Orders cannot be cancelled once they reach {order['status']}.")
-    from datetime import datetime, timezone
-    now = datetime.now(timezone.utc)
-    result = db.orders.update_one(
-        {"order_id": order_id, "user_id": user["user_id"], "status": {"$in": ["PLACED", "ACCEPTED"]}},
-        {"$set": {"status": "CANCELLED", "status_updated_at": now}, "$push": {"timeline": {"status": "CANCELLED", "at": now}}},
-    )
-    if result.modified_count != 1:
-        raise HTTPException(status_code=409, detail="The order status changed before cancellation. Refresh the order and try again if it is still cancellable.")
-    updated = db.orders.find_one({"order_id": order_id, "user_id": user["user_id"]}, {"_id": 0})
-    return updated
+    return cancel_owned_order(user, order_id)
 
 @router.get("/{order_id}/events")
 async def order_events(order_id: str, request: Request, user: dict = Depends(get_current_user)):

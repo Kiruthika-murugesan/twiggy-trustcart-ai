@@ -1,8 +1,18 @@
+import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 Diet = Literal["veg", "nonveg", "jain", "eggetarian"]
+
+
+def normalize_mobile(value: str | None) -> str | None:
+    if value is None or not value.strip():
+        return None
+    compact = re.sub(r"[ ()-]", "", value.strip())
+    if not re.fullmatch(r"(?:\+91|91)?[6-9][0-9]{9}", compact):
+        raise ValueError("Enter a valid 10-digit Indian mobile number (optional +91 prefix).")
+    return "+91" + compact[-10:]
 
 
 class ProfileInput(BaseModel):
@@ -14,8 +24,23 @@ class ProfileInput(BaseModel):
     diet: Diet = "veg"
     allergens: list[str] = Field(default_factory=list, max_length=30)
     default_budget: int = Field(default=500, ge=0, le=100000)
+    # Optional for backward-compatible REST clients and evaluation profiles.
+    # The web registration form requires a mobile number.
+    mobile_number: str | None = Field(default=None, max_length=30)
+    sms_opt_in: bool = False
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+
+    @field_validator("mobile_number")
+    @classmethod
+    def validate_mobile(cls, value: str | None) -> str | None:
+        return normalize_mobile(value)
+
+    @model_validator(mode="after")
+    def check_sms_consent(self):
+        if self.sms_opt_in and not self.mobile_number:
+            raise ValueError("A mobile number is required to opt in to SMS updates.")
+        return self
 
     @field_validator("allergens")
     @classmethod
@@ -70,3 +95,9 @@ class TokenResponse(BaseModel):
 
 class EvalTokenResponse(BaseModel):
     token: str
+
+
+class DemoWalletTopUp(BaseModel):
+    """Fictional INR credits only; never accept real payment information."""
+    model_config = ConfigDict(extra="forbid")
+    amount: int = Field(strict=True, ge=1, le=100000)

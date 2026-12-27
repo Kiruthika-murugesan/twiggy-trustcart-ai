@@ -35,6 +35,12 @@ def ensure_indexes() -> None:
     db.carts.create_index([("user_id", ASCENDING)], unique=True)
     db.orders.create_index([("order_id", ASCENDING)], unique=True)
     db.orders.create_index([("user_id", ASCENDING), ("created_at", -1)])
+    db.orders.create_index([("push_pending", ASCENDING), ("created_at", ASCENDING)])
+    db.web_push_subscriptions.create_index([("user_id", ASCENDING), ("key_id", ASCENDING), ("created_at", ASCENDING)])
+    db.web_push_attempts.create_index("expires_at", expireAfterSeconds=0)
+    db.web_push_limits.create_index("expires_at", expireAfterSeconds=0)
+    db.orders.create_index([("sms_pending", ASCENDING), ("created_at", ASCENDING)])
+    db.orders.create_index([("restaurant.id", ASCENDING), ("status", ASCENDING)])
     db.confirmations.create_index([("confirmation_id", ASCENDING)], unique=True)
     db.confirmations.create_index([("user_id", ASCENDING), ("expires_at", ASCENDING)])
 

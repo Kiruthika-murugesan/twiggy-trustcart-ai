@@ -7,8 +7,10 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from backend.app.api.deps import get_current_user
 from backend.app.core.security import create_access_token, hash_password, verify_password
 from backend.app.db.mongodb import db
-from backend.app.services.commerce import user_lock, utcnow
+from backend.app.services.commerce import user_lock, utcnow, get_wallet, top_up_wallet
+from backend.app.services.notifications import sms_availability
 from backend.app.schemas.auth import (
+    DemoWalletTopUp,
     EvalTokenProfile,
     EvalTokenResponse,
     LoginRequest,
@@ -26,6 +28,7 @@ def public_user(user: dict) -> dict:
         "email": user.get("email"),
         "profile": user.get("profile", {}),
         "created_at": user.get("created_at"),
+        "sms_availability": sms_availability(user),
     }
 
 
@@ -79,9 +82,20 @@ def update_profile(
                 {"user_id": user["user_id"], "consumed_at": None},
                 {"$set": {"consumed_at": utcnow()}},
             )
+            # Older API clients omit these fields; do not erase a saved number.
+            current = db.users.find_one({"user_id": user["user_id"]}, {"profile": 1}) or {}
+            old = current.get("profile", {})
+            saved = profile.model_dump()
+            for key in ("mobile_number", "sms_opt_in"):
+                if key not in profile.model_fields_set:
+                    saved[key] = old.get(key, None if key == "mobile_number" else False)
+            if not saved.get("mobile_number"):
+                saved["sms_opt_in"] = False
+            if saved.get("mobile_number") != old.get("mobile_number") and "sms_opt_in" not in profile.model_fields_set:
+                saved["sms_opt_in"] = False
             db.users.update_one(
                 {"user_id": user["user_id"]},
-                {"$set": {"profile": profile.model_dump(), "updated_at": utcnow()}},
+                {"$set": {"profile": saved, "updated_at": utcnow()}},
             )
             updated = db.users.find_one(
                 {"user_id": user["user_id"]}, {"_id": 0, "password_hash": 0}
@@ -118,3 +132,15 @@ def create_eval_token(profile_data: EvalTokenProfile):
     except PyMongoError as exc:
         raise HTTPException(status_code=503, detail="Database unavailable. Check the MongoDB service and connection settings.")
     return {"token": create_access_token(user_id)}
+
+
+@router.get("/wallet")
+def read_demo_wallet(user: dict = Depends(get_current_user)):
+    """Read the authenticated user's simulated, non-redeemable balance."""
+    return get_wallet(user)
+
+
+@router.post("/wallet/top-up")
+def add_demo_funds(payload: DemoWalletTopUp, user: dict = Depends(get_current_user)):
+    """Add only fictional INR credits; never collect payment information."""
+    return top_up_wallet(user, payload.amount)

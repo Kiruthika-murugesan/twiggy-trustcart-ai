@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +19,21 @@ class Settings(BaseSettings):
     mcp_allowed_origins: list[str] = [
         "http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"
     ]
+
+    # Optional, tightly scoped demo SMS. No SMS is sent by default.
+    sms_enabled: bool = False
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from_number: str = ""
+    # Only recipients authorized by the operator (and verified at the provider).
+    sms_allowed_numbers: list[str] = []
+    sms_daily_limit: int = 20
+
+    # Optional Web Push. The private signing key stays on the backend.
+    web_push_enabled: bool = False
+    web_push_private_key: SecretStr = SecretStr("")
+    web_push_subject: str = "https://twiggy-trustcart-ai.vercel.app"
+    web_push_daily_limit: int = 300
 
     model_config = SettingsConfigDict(
         env_file=".env",

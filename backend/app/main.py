@@ -6,11 +6,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api.routes import auth, system, restaurants, cart, orders, genie
+from backend.app.api.routes import auth, system, restaurants, cart, orders, genie, push
 from backend.app.mcp.server import mcp_http_app, mcp_server
 from backend.app.core.config import settings
 from backend.app.db.mongodb import ensure_indexes, ping_database
 from backend.app.services.simulator import run_order_simulator
+from backend.app.services.notifications import configured as sms_configured, run_sms_worker
+
+from backend.app.services.web_push import configured as push_configured, run_push_worker
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("twiggy")
@@ -20,6 +23,8 @@ logger = logging.getLogger("twiggy")
 async def lifespan(app: FastAPI):
     stop_simulator = asyncio.Event()
     simulator_task = None
+    sms_task = None
+    push_task = None
     if settings.jwt_secret_key == "development-only-change-me":
         logger.warning("JWT_SECRET_KEY is using the development default; set a private secret in .env.")
 
@@ -38,6 +43,14 @@ async def lifespan(app: FastAPI):
                 logger.info("MongoDB connected; indexes ensured.")
                 simulator_task = asyncio.create_task(run_order_simulator(stop_simulator))
                 logger.info("Order status simulator started.")
+                if sms_configured():
+                    sms_task = asyncio.create_task(run_sms_worker(stop_simulator))
+                    logger.info("Optional SMS worker started.")
+                if push_configured():
+                    push_task = asyncio.create_task(run_push_worker(stop_simulator))
+                    logger.info("Web Push worker started.")
+                elif settings.web_push_enabled:
+                    logger.warning("Web Push is enabled but its configuration or dependency is invalid.")
                 logger.info("Twiggy MCP Streamable HTTP endpoint ready at /mcp.")
             else:
                 logger.warning("MongoDB is not available. Start MongoDB before using database endpoints.")
@@ -46,6 +59,10 @@ async def lifespan(app: FastAPI):
             stop_simulator.set()
             if simulator_task is not None:
                 await simulator_task
+            if sms_task is not None:
+                await sms_task
+            if push_task is not None:
+                await push_task
 
 
 app = FastAPI(
@@ -73,6 +90,7 @@ app.include_router(restaurants.router, prefix="/api")
 app.include_router(cart.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(genie.router, prefix="/api")
+app.include_router(push.router, prefix="/api")
 
 
 @app.get("/")

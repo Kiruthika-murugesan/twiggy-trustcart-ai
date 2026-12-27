@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from './api.js';
+import {disableDevicePush} from './components/WebPushControl.jsx';
 import CommerceDashboard from './components/CommerceDashboard.jsx';
 import GenieChat from './components/GenieChat.jsx';
 import FoodImage from './components/FoodImage.jsx';
+import {WalletProvider, WalletPanel} from './components/DemoWallet.jsx';
 
 const CITIES = ['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune'];
 const DIETS = [
@@ -26,7 +28,7 @@ function App() {
   const [profileVersion, setProfileVersion] = useState(0);
   const [form, setForm] = useState({
     full_name: '', email: '', password: '', address: '', city: 'Chennai',
-    diet: 'veg', allergens: '', default_budget: '500',
+    diet: 'veg', allergens: '', default_budget: '500', mobile_number: '', sms_opt_in: false,
   });
 
   const dbConnected = health?.database?.connected === true;
@@ -41,6 +43,8 @@ function App() {
       ['Allergens', p.allergens?.length ? p.allergens.join(', ') : 'None recorded'],
       ['Default budget', `₹${Number(p.default_budget ?? 500).toLocaleString('en-IN')}`],
       ['Address', p.address || 'Add later'],
+      ['Mobile', p.mobile_number ? '+91 ••••••'+p.mobile_number.slice(-4) : 'Not set'],
+      ['SMS updates', user.sms_availability === 'ready' ? 'Enabled for new orders' : 'In-app updates available'],
     ];
   }, [user]);
 
@@ -77,8 +81,8 @@ function App() {
   }, [token]);
 
   function updateField(event) {
-    const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+    const { name, value, type, checked } = event.target;
+    setForm((previous) => ({ ...previous, [name]: type === "checkbox" ? checked : value }));
   }
 
   async function submitAuth(event) {
@@ -98,6 +102,8 @@ function App() {
             diet: form.diet,
             allergens: form.allergens.split(',').map((x) => x.trim()).filter(Boolean),
             default_budget: Number(form.default_budget),
+            mobile_number: form.mobile_number,
+            sms_opt_in: form.sms_opt_in,
           },
         };
         const result = await apiRequest('/api/auth/signup', {
@@ -124,7 +130,7 @@ function App() {
 
   function beginEdit() {
     const p = user.profile;
-    setForm({ ...form, ...p, allergens: (p.allergens || []).join(', '), password: '' });
+    setForm({ ...form, ...p, allergens: (p.allergens || []).join(', '), password: '', mobile_number: p.mobile_number || '', sms_opt_in: !!p.sms_opt_in });
     setEditProfile(true);
     setError('');
     setNotice('');
@@ -139,6 +145,8 @@ function App() {
         diet: form.diet, allergens: form.allergens.split(',').map(x => x.trim()).filter(Boolean),
         default_budget: Number(form.default_budget),
         latitude: null, longitude: null,
+        mobile_number: form.mobile_number || null,
+        sms_opt_in: !!form.mobile_number && form.sms_opt_in,
       };
       const current = await apiRequest('/api/profile', {token, method:'PUT', body:JSON.stringify(profile)});
       setUser(current); setEditProfile(false); setProfileVersion(v => v + 1);
@@ -148,12 +156,15 @@ function App() {
   }
 
   async function signOut() {
+    let pushWarning=false;
+    try { await disableDevicePush(token); } catch { pushWarning=true; }
     setEditProfile(false);
     setShowProfile(false);
+    setForm({full_name:"",email:"",password:"",address:"",city:"Chennai",diet:"veg",allergens:"",default_budget:"500",mobile_number:"",sms_opt_in:false});
     sessionStorage.removeItem('twiggy_token');
     setToken('');
     setUser(null);
-    setNotice('You have signed out.');
+    setNotice(pushWarning?'Signed out. Push could not be disabled: block notifications in your browser settings.':'You have signed out.');
   }
 
   return (
@@ -163,7 +174,7 @@ function App() {
           <span className="brand-mark" aria-hidden="true">✳</span>
           <span>Twiggy<span className="brand-light">Genie</span></span>
         </a>
-        {user && <nav className="main-nav" aria-label="Main navigation"><a href="#genie-chat">✦ Ask Genie</a><a href="#discover">Discover</a><a href="#manual-cart">Cart</a><a href="#orders">Orders</a></nav>}
+        {user && <nav className="main-nav" aria-label="Main navigation"><a href="#genie-chat">✦ Ask Genie</a><a href="#discover">Discover</a><a href="#manual-cart">Cart</a><a href="#wallet">Wallet</a><a href="#notifications">Updates</a><a href="#orders">Orders</a></nav>}
         <div className="topbar-right">
           {user ? <><span className="location-chip">⌖ {user.profile?.city}</span><button className="profile-button" onClick={()=>setShowProfile(x=>!x)} aria-expanded={showProfile} aria-controls="food-profile"><span className="avatar">{(user.profile?.full_name||'U').charAt(0).toUpperCase()}</span><span>Profile</span></button><button className="text-button signout-button" onClick={signOut}>Sign out</button></> : <span className={'status-pill '+(dbConnected ? 'online' : 'offline')}><i /> {dbConnected ? 'Service online' : 'Connecting to service'}</span>}
         </div>
@@ -205,6 +216,8 @@ function App() {
                 <label>Password<input type="password" name="password" value={form.password} onChange={updateField} placeholder="At least 8 characters" minLength="8" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required /></label>
                 {mode === 'signup' && (
                   <>
+                    <label>Mobile number <span className="optional">(India)</span><input name="mobile_number" type="tel" autoComplete="tel" placeholder="10-digit mobile number" inputMode="tel" maxLength="30" value={form.mobile_number} onChange={updateField} required /></label>
+                    <label className="sms-consent"><input name="sms_opt_in" type="checkbox" checked={form.sms_opt_in} onChange={updateField}/><span>Send simulated order updates to my mobile by SMS when available.</span></label>
                     <div className="form-two-col">
                       <label>City<select name="city" value={form.city} onChange={updateField}>{CITIES.map((city) => <option key={city}>{city}</option>)}</select></label>
                       <label>Food preference<select name="diet" value={form.diet} onChange={updateField}>{DIETS.map((diet) => <option key={diet.value} value={diet.value}>{diet.label}</option>)}</select></label>
@@ -220,7 +233,7 @@ function App() {
                 {notice && <div className="alert success">{notice}</div>}
                 <button className="primary-button" disabled={busy} type="submit">{busy ? 'Please wait…' : mode === 'signup' ? 'Create my account' : 'Log in'} <span>↗</span></button>
               </form>
-              <p className="privacy-note">Your password is securely hashed. Your food profile stays linked to your account.</p>
+              <p className="privacy-note">Your password is securely hashed. Your mobile number is private; SMS is optional and depends on the configured provider.</p>
             </>
           ) : (
             <div className="profile-view">
@@ -232,6 +245,8 @@ function App() {
               <div className="profile-list">{profileRows.map(([label, value]) => <div className="profile-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
               {editProfile ? <form className="auth-form" onSubmit={saveProfile}>
                 <label>Full name<input name="full_name" value={form.full_name} onChange={updateField} required maxLength="100"/></label>
+                <label>Mobile number<input name="mobile_number" type="tel" autoComplete="tel" placeholder="+91 or 10-digit number" maxLength="30" value={form.mobile_number} onChange={updateField}/></label>
+                <label className="sms-consent"><input name="sms_opt_in" type="checkbox" checked={form.sms_opt_in} onChange={updateField}/><span>Receive simulated order-status SMS when available.</span></label>
                 <label>Delivery address<input name="address" value={form.address} onChange={updateField} maxLength="300"/></label>
                 <div className="form-two-col">
                   <label>City<select name="city" value={form.city} onChange={updateField}>{CITIES.map(city => <option key={city}>{city}</option>)}</select></label>
@@ -252,7 +267,7 @@ function App() {
         </section>}
       </section>
 
-      {user && <GenieChat key={token + profileVersion} token={token}><CommerceDashboard token={token} user={user} /></GenieChat>}
+      {user && <WalletProvider key={token} token={token}><WalletPanel/><GenieChat key={token + profileVersion} token={token}><CommerceDashboard token={token} user={user} /></GenieChat></WalletProvider>}
 
       <details className="system-strip">
         <summary>Service &amp; dataset status <span>{dbConnected && seeded ? "✓ Connected" : "Check status"}</span></summary>
